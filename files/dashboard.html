@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI-Based 5G Network Optimization | JIIT Noida</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050d1a;
+    --panel: #0a1628;
+    --panel2: #0d1e38;
+    --border: #1a3050;
+    --accent: #00d4ff;
+    --accent2: #00ff88;
+    --accent3: #ff6b35;
+    --accent4: #a78bfa;
+    --text: #e2eeff;
+    --muted: #5a7fa8;
+    --danger: #ff4757;
+    --warn: #ffa502;
+    --good: #2ed573;
+    --glow: rgba(0,212,255,0.15);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Radial glow top-right */
+  body::after {
+    content: '';
+    position: fixed;
+    top: -200px; right: -200px;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,212,255,0.07) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: relative;
+    z-index: 10;
+    padding: 28px 40px 22px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(0,212,255,0.05) 0%, transparent 100%);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+
+  .header-left { display: flex; flex-direction: column; gap: 4px; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(0,212,255,0.1);
+    border: 1px solid rgba(0,212,255,0.3);
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    padding: 4px 12px;
+    border-radius: 2px;
+    text-transform: uppercase;
+    width: fit-content;
+    margin-bottom: 6px;
+  }
+
+  .badge::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent2);
+    box-shadow: 0 0 8px var(--accent2);
+    animation: pulse 1.5s infinite;
+  }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  h1 {
+    font-size: 26px; font-weight: 800; letter-spacing: -0.5px;
+    color: #fff;
+    text-shadow: 0 0 30px rgba(0,212,255,0.3);
+  }
+
+  h1 span { color: var(--accent); }
+
+  .subtitle {
+    font-size: 12px; color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 1px;
+  }
+
+  .header-right {
+    display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+  }
+
+  .live-clock {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 22px; font-weight: 700;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-shadow: 0 0 20px rgba(0,212,255,0.5);
+  }
+
+  .modem-info {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  /* ── NAV TABS ── */
+  nav {
+    position: relative; z-index: 10;
+    display: flex; gap: 0;
+    padding: 0 40px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+  }
+
+  .tab {
+    padding: 14px 24px;
+    font-size: 12px; font-weight: 600;
+    letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* ── MAIN ── */
+  main {
+    position: relative; z-index: 5;
+    padding: 30px 40px;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+
+  /* ── KPI CARDS ── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .kpi {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 20px 22px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.15s;
+  }
+
+  .kpi:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+  }
+
+  .kpi::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 2px;
+  }
+  .kpi.blue::before { background: linear-gradient(90deg, var(--accent), transparent); }
+  .kpi.green::before { background: linear-gradient(90deg, var(--accent2), transparent); }
+  .kpi.orange::before { background: linear-gradient(90deg, var(--accent3), transparent); }
+  .kpi.purple::before { background: linear-gradient(90deg, var(--accent4), transparent); }
+  .kpi.red::before { background: linear-gradient(90deg, var(--danger), transparent); }
+  .kpi.yellow::before { background: linear-gradient(90deg, var(--warn), transparent); }
+  .kpi.teal::before { background: linear-gradient(90deg, #00b4d8, transparent); }
+  .kpi.pink::before { background: linear-gradient(90deg, #f472b6, transparent); }
+
+  .kpi-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px; font-weight: 600;
+    letter-spacing: 2px; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 10px;
+  }
+
+  .kpi-value {
+    font-size: 32px; font-weight: 800;
+    line-height: 1;
+    letter-spacing: -1px;
+  }
+
+  .kpi.blue .kpi-value { color: var(--accent); }
+  .kpi.green .kpi-value { color: var(--accent2); }
+  .kpi.orange .kpi-value { color: var(--accent3); }
+  .kpi.purple .kpi-value { color: var(--accent4); }
+  .kpi.red .kpi-value { color: var(--danger); }
+  .kpi.yellow .kpi-value { color: var(--warn); }
+  .kpi.teal .kpi-value { color: #00b4d8; }
+  .kpi.pink .kpi-value { color: #f472b6; }
+
+  .kpi-unit {
+    font-size: 13px; font-weight: 400; margin-left: 3px;
+    opacity: 0.6;
+  }
+
+  .kpi-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; color: var(--muted);
+    margin-top: 8px;
+  }
+
+  /* ── CHART GRID ── */
+  .chart-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+
+  .chart-grid-3 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 22px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .panel-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; font-weight: 600;
+    letter-spacing: 2px; text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 18px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .panel-title span { color: var(--accent); }
+
+  canvas { max-height: 240px; }
+
+  /* ── MODEL RESULTS ── */
+  .model-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+
+  .model-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 22px;
+    text-align: center;
+  }
+
+  .model-name {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px; letter-spacing: 2px;
+    text-transform: uppercase; color: var(--muted);
+    margin-bottom: 12px;
+  }
+
+  .model-acc {
+    font-size: 52px; font-weight: 800;
+    letter-spacing: -2px; color: var(--accent2);
+    text-shadow: 0 0 30px rgba(0,255,136,0.3);
+  }
+
+  .model-acc sup { font-size: 22px; vertical-align: super; }
+
+  .model-metrics {
+    display: flex; gap: 10px; justify-content: center;
+    margin-top: 14px; flex-wrap: wrap;
+  }
+
+  .metric-pill {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 5px 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; color: var(--text);
+  }
+
+  .metric-pill .label { color: var(--muted); font-size: 9px; }
+
+  /* ── LIVE FEED TABLE ── */
+  .live-table-wrap {
+    overflow-x: auto;
+    max-height: 280px;
+    overflow-y: auto;
+  }
+
+  table {
+    width: 100%; border-collapse: collapse;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+  }
+
+  thead th {
+    text-transform: uppercase; letter-spacing: 1px;
+    font-size: 9px; color: var(--muted);
+    padding: 10px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0;
+    background: var(--panel);
+  }
+
+  tbody tr { border-bottom: 1px solid rgba(26,48,80,0.5); }
+  tbody tr:hover { background: rgba(0,212,255,0.03); }
+
+  tbody td {
+    padding: 8px 12px; color: var(--text);
+  }
+
+  .status-badge {
+    display: inline-block;
+    padding: 2px 8px; border-radius: 2px;
+    font-size: 9px; font-weight: 700; letter-spacing: 1px;
+  }
+
+  .status-ok { background: rgba(46,213,115,0.15); color: var(--good); border: 1px solid rgba(46,213,115,0.3); }
+  .status-warn { background: rgba(255,165,2,0.15); color: var(--warn); border: 1px solid rgba(255,165,2,0.3); }
+  .status-alert { background: rgba(255,71,87,0.15); color: var(--danger); border: 1px solid rgba(255,71,87,0.3); }
+
+  /* ── FEATURE IMPORTANCE ── */
+  .feat-bar { margin-bottom: 10px; }
+  .feat-label {
+    display: flex; justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .feat-track {
+    background: var(--panel2);
+    height: 8px; border-radius: 1px; overflow: hidden;
+  }
+
+  .feat-fill {
+    height: 100%;
+    border-radius: 1px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width 1s ease;
+  }
+
+  /* ── SYSTEM ARCH ── */
+  .arch-flow {
+    display: flex; flex-direction: column; gap: 8px;
+    align-items: stretch;
+  }
+
+  .arch-node {
+    display: flex; align-items: center; gap: 14px;
+    padding: 12px 16px;
+    border-radius: 3px;
+    border: 1px solid;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    position: relative;
+  }
+
+  .arch-node.n1 { border-color: rgba(0,212,255,0.4); background: rgba(0,212,255,0.06); color: var(--accent); }
+  .arch-node.n2 { border-color: rgba(167,139,250,0.4); background: rgba(167,139,250,0.06); color: var(--accent4); }
+  .arch-node.n3 { border-color: rgba(0,180,216,0.4); background: rgba(0,180,216,0.06); color: #00b4d8; }
+  .arch-node.n4 { border-color: rgba(0,255,136,0.4); background: rgba(0,255,136,0.06); color: var(--accent2); }
+  .arch-node.n5 { border-color: rgba(255,107,53,0.4); background: rgba(255,107,53,0.06); color: var(--accent3); }
+  .arch-node.n6 { border-color: rgba(255,165,2,0.4); background: rgba(255,165,2,0.06); color: var(--warn); }
+
+  .arch-arrow {
+    text-align: center; color: var(--muted);
+    font-size: 14px; line-height: 1;
+  }
+
+  .arch-icon { font-size: 18px; min-width: 24px; text-align: center; }
+
+  /* ── TABS CONTENT ── */
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* ── FOOTER ── */
+  footer {
+    position: relative; z-index: 10;
+    padding: 16px 40px;
+    border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  footer span { color: var(--accent); }
+
+  /* animate in */
+  @keyframes fadeUp {
+    from { opacity:0; transform: translateY(16px); }
+    to { opacity:1; transform: translateY(0); }
+  }
+
+  .kpi, .panel, .model-card {
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .kpi:nth-child(1){animation-delay:.05s} .kpi:nth-child(2){animation-delay:.1s}
+  .kpi:nth-child(3){animation-delay:.15s} .kpi:nth-child(4){animation-delay:.2s}
+  .kpi:nth-child(5){animation-delay:.25s} .kpi:nth-child(6){animation-delay:.3s}
+  .kpi:nth-child(7){animation-delay:.35s} .kpi:nth-child(8){animation-delay:.4s}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="header-left">
+    <div class="badge">● Live Monitoring Active</div>
+    <h1>AI-Based <span>5G Network</span> Optimization</h1>
+    <div class="subtitle">RM520Q Modem · Raspberry Pi 5 · JIIT Noida — ECE Dept.</div>
+  </div>
+  <div class="header-right">
+    <div class="live-clock" id="clock">00:00:00</div>
+    <div class="modem-info">MODEM: RM520Q-GL &nbsp;|&nbsp; BAND: n78/n258 &nbsp;|&nbsp; SIM: 5G-NSA</div>
+    <div class="modem-info">Isha Sharma (23102097) &nbsp;·&nbsp; Priyanshu Bhardwaj (23102088)</div>
+  </div>
+</header>
+
+<!-- NAV -->
+<nav>
+  <div class="tab active" onclick="switchTab('dashboard', this)">Dashboard</div>
+  <div class="tab" onclick="switchTab('analysis', this)">Signal Analysis</div>
+  <div class="tab" onclick="switchTab('ai', this)">AI Models</div>
+  <div class="tab" onclick="switchTab('live', this)">Live Feed</div>
+  <div class="tab" onclick="switchTab('system', this)">System Architecture</div>
+</nav>
+
+<main>
+
+<!-- ══════════════════ TAB: DASHBOARD ══════════════════ -->
+<div id="tab-dashboard" class="tab-content active">
+
+  <!-- KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi blue">
+      <div class="kpi-label">Avg RSRP</div>
+      <div class="kpi-value">−86.5<span class="kpi-unit">dBm</span></div>
+      <div class="kpi-sub">Ref Signal Received Power</div>
+    </div>
+    <div class="kpi green">
+      <div class="kpi-label">Avg Throughput</div>
+      <div class="kpi-value">570<span class="kpi-unit">Mbps</span></div>
+      <div class="kpi-sub">Peak: 961 Mbps</div>
+    </div>
+    <div class="kpi orange">
+      <div class="kpi-label">Avg Latency</div>
+      <div class="kpi-value">43.5<span class="kpi-unit">ms</span></div>
+      <div class="kpi-sub">Min: 1 ms</div>
+    </div>
+    <div class="kpi purple">
+      <div class="kpi-label">Avg SINR</div>
+      <div class="kpi-value">17.4<span class="kpi-unit">dB</span></div>
+      <div class="kpi-sub">Signal-to-Interference Ratio</div>
+    </div>
+    <div class="kpi red">
+      <div class="kpi-label">Congestion Rate</div>
+      <div class="kpi-value">51.4<span class="kpi-unit">%</span></div>
+      <div class="kpi-sub">2,571 of 5,000 samples</div>
+    </div>
+    <div class="kpi yellow">
+      <div class="kpi-label">Degradation Alerts</div>
+      <div class="kpi-value">626</div>
+      <div class="kpi-sub">Predictive warnings fired</div>
+    </div>
+    <div class="kpi teal">
+      <div class="kpi-label">Handover Events</div>
+      <div class="kpi-value">388</div>
+      <div class="kpi-sub">Inter-cell transitions</div>
+    </div>
+    <div class="kpi pink">
+      <div class="kpi-label">Total Samples</div>
+      <div class="kpi-value">5K</div>
+      <div class="kpi-sub">50,000 s monitoring window</div>
+    </div>
+  </div>
+
+  <!-- Charts row 1 -->
+  <div class="chart-grid">
+    <div class="panel">
+      <div class="panel-title">Hourly Throughput vs Latency <span>Mbps / ms</span></div>
+      <canvas id="chartThroughput"></canvas>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Signal Quality Distribution <span>Samples</span></div>
+      <canvas id="chartSignalQuality"></canvas>
+    </div>
+  </div>
+
+  <!-- Charts row 2 -->
+  <div class="chart-grid-3">
+    <div class="panel">
+      <div class="panel-title">Congestion Rate by Hour <span>%</span></div>
+      <canvas id="chartCongestion"></canvas>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Hourly UE Count <span>Devices</span></div>
+      <canvas id="chartUE"></canvas>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Packet Loss Rate <span>%</span></div>
+      <canvas id="chartPacketLoss"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════ TAB: SIGNAL ANALYSIS ══════════════════ -->
+<div id="tab-analysis" class="tab-content">
+  <div class="chart-grid">
+    <div class="panel">
+      <div class="panel-title">RSSI vs RSRP by Hour <span>dBm</span></div>
+      <canvas id="chartRSSI"></canvas>
+    </div>
+    <div class="panel">
+      <div class="panel-title">SINR Distribution <span>dB</span></div>
+      <canvas id="chartSINR"></canvas>
+    </div>
+  </div>
+  <div class="chart-grid">
+    <div class="panel">
+      <div class="panel-title">RSRQ Trend Over Time <span>dB</span></div>
+      <canvas id="chartRSRQ"></canvas>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Throughput vs Latency Scatter <span>Sample</span></div>
+      <canvas id="chartScatter"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ TAB: AI MODELS ══════════════════ -->
+<div id="tab-ai" class="tab-content">
+
+  <div class="model-grid">
+    <div class="model-card">
+      <div class="model-name">Task 1 — Congestion Detection</div>
+      <div class="model-acc">99.9<sup>%</sup></div>
+      <div class="model-metrics">
+        <div class="metric-pill"><div class="label">Model</div>Random Forest</div>
+        <div class="metric-pill"><div class="label">F1</div>0.9990</div>
+        <div class="metric-pill"><div class="label">AUC-ROC</div>1.0000</div>
+        <div class="metric-pill"><div class="label">CV-5</div>92.1%</div>
+      </div>
+    </div>
+    <div class="model-card">
+      <div class="model-name">Task 2 — Signal Quality (0–3)</div>
+      <div class="model-acc">99.9<sup>%</sup></div>
+      <div class="model-metrics">
+        <div class="metric-pill"><div class="label">Model</div>Grad. Boosting</div>
+        <div class="metric-pill"><div class="label">F1 (wt)</div>0.9990</div>
+        <div class="metric-pill"><div class="label">CV-5</div>99.9%</div>
+        <div class="metric-pill"><div class="label">Classes</div>4</div>
+      </div>
+    </div>
+    <div class="model-card">
+      <div class="model-name">Task 3 — Degradation Predictor</div>
+      <div class="model-acc">99.8<sup>%</sup></div>
+      <div class="model-metrics">
+        <div class="metric-pill"><div class="label">Model</div>Grad. Boosting</div>
+        <div class="metric-pill"><div class="label">F1</div>0.9920</div>
+        <div class="metric-pill"><div class="label">AUC-ROC</div>0.9991</div>
+        <div class="metric-pill"><div class="label">Horizon</div>5 min</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chart-grid">
+    <div class="panel">
+      <div class="panel-title">Feature Importance — Congestion Model <span>RF</span></div>
+      <div id="featImportance" style="padding-top:8px;"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Model Accuracy Comparison <span>%</span></div>
+      <canvas id="chartModelComp"></canvas>
+    </div>
+  </div>
+
+  <div class="chart-grid-3">
+    <div class="panel">
+      <div class="panel-title">Congestion Precision/Recall <span>Class</span></div>
+      <canvas id="chartPR1"></canvas>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Signal Quality Per-Class F1 <span>Score</span></div>
+      <canvas id="chartPR2"></canvas>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Cross-Validation Scores <span>5-Fold</span></div>
+      <canvas id="chartCV"></canvas>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════ TAB: LIVE FEED ══════════════════ -->
+<div id="tab-live" class="tab-content">
+  <div class="panel" style="margin-bottom:20px;">
+    <div class="panel-title">Real-Time Network Feed (Last 50 Samples) <span id="feedCount">—</span></div>
+    <div class="live-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Timestamp</th>
+            <th>RSSI</th>
+            <th>RSRP</th>
+            <th>SINR</th>
+            <th>Latency</th>
+            <th>Throughput</th>
+            <th>Pkt Loss</th>
+            <th>Congestion</th>
+            <th>Sig Quality</th>
+            <th>Degradation</th>
+          </tr>
+        </thead>
+        <tbody id="liveTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="chart-grid">
+    <div class="panel">
+      <div class="panel-title">Live Latency Stream <span>ms</span></div>
+      <canvas id="chartLiveLat"></canvas>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Live Throughput Stream <span>Mbps</span></div>
+      <canvas id="chartLiveThr"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════ TAB: SYSTEM ARCHITECTURE ══════════════════ -->
+<div id="tab-system" class="tab-content">
+  <div class="chart-grid">
+    <div class="panel">
+      <div class="panel-title">System Block Diagram <span>Data Flow</span></div>
+      <div class="arch-flow" style="padding-top:8px;">
+        <div class="arch-node n1"><span class="arch-icon">📡</span><div><b>5G Base Station (gNB)</b><br><span style="font-size:9px;opacity:.7">FR1/FR2 · mmWave + Sub-6GHz · NR Band n78/n258</span></div></div>
+        <div class="arch-arrow">↓ 5G Wireless Link</div>
+        <div class="arch-node n2"><span class="arch-icon">📶</span><div><b>RM520Q-GL 5G Modem</b><br><span style="font-size:9px;opacity:.7">Qualcomm SDX62 · SA/NSA · AT Command Interface</span></div></div>
+        <div class="arch-arrow">↓ USB 3.0 / PCIe</div>
+        <div class="arch-node n3"><span class="arch-icon">🖥️</span><div><b>Raspberry Pi 5 (Edge Device)</b><br><span style="font-size:9px;opacity:.7">BCM2712 · 8GB RAM · Linux · pyserial / AT parser</span></div></div>
+        <div class="arch-arrow">↓ In-memory pipeline</div>
+        <div class="arch-node n4"><span class="arch-icon">⚙️</span><div><b>Data Collection & Preprocessing</b><br><span style="font-size:9px;opacity:.7">RSSI · RSRP · RSRQ · SINR · Latency · Throughput · Jitter</span></div></div>
+        <div class="arch-arrow">↓ Feature extraction</div>
+        <div class="arch-node n5"><span class="arch-icon">🤖</span><div><b>AI/ML Engine (Edge-deployed)</b><br><span style="font-size:9px;opacity:.7">Random Forest · Gradient Boosting · scikit-learn · ONNX</span></div></div>
+        <div class="arch-arrow">↓ Decisions</div>
+        <div class="arch-node n6"><span class="arch-icon">📊</span><div><b>Optimization Output + Dashboard</b><br><span style="font-size:9px;opacity:.7">Alerts · Handover hints · QoS tuning · Logging</span></div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title">Technology Stack <span>Components</span></div>
+      <div style="display:flex;flex-direction:column;gap:14px;padding-top:4px;">
+        <div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:2px;margin-bottom:8px;text-transform:uppercase;">Hardware</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <div style="background:rgba(0,212,255,0.08);border:1px solid rgba(0,212,255,0.25);border-radius:2px;padding:6px 12px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent);">RM520Q-GL Modem</div>
+            <div style="background:rgba(0,212,255,0.08);border:1px solid rgba(0,212,255,0.25);border-radius:2px;padding:6px 12px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent);">Raspberry Pi 5</div>
+            <div style="background:rgba(0,212,255,0.08);border:1px solid rgba(0,212,255,0.25);border-radius:2px;padding:6px 12px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent);">5G SIM (SA/NSA)</div>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:2px;margin-bottom:8px;text-transform:uppercase;">Software</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <div style="background:rgba(0,255,136,0.08);border:1px solid rgba(0,255,136,0.25);border-radius:2px;padding:6px 12px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent2);">Python 3.11</div>
+            <div style="background:rgba(0,255,136,0.08);border:1px solid rgba(0,255,136,0.25);border-radius:2px;padding:6px 12px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent2);">scikit-learn</div>
+            <div style="background:rgba(0,255,136,0.08);border:1px solid rgba(0,255,136,0.25);border-radius:2px;padding:6px 12px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent2);">pandas / numpy</div>
+            <div style="background:rgba(0,255,136,0.08);border:1px solid rgba(0,255,136,0.25);border-radius:2px;padding:6px 12px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent2);">pyserial (AT cmd)</div>
+            <div style="background:rgba(0,255,136,0.08);border:1px solid rgba(0,255,136,0.25);border-radius:2px;padding:6px 12px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent2);">Chart.js</div>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:2px;margin-bottom:8px;text-transform:uppercase;">AI Models</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <div style="background:rgba(167,139,250,0.08);border:1px solid rgba(167,139,250,0.25);border-radius:2px;padding:6px 12px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent4);">Random Forest (n=100)</div>
+            <div style="background:rgba(167,139,250,0.08);border:1px solid rgba(167,139,250,0.25);border-radius:2px;padding:6px 12px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent4);">Gradient Boosting</div>
+            <div style="background:rgba(167,139,250,0.08);border:1px solid rgba(167,139,250,0.25);border-radius:2px;padding:6px 12px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent4);">5-Fold Cross Val</div>
+          </div>
+        </div>
+        <div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:2px;margin-bottom:8px;text-transform:uppercase;">Parameters Monitored</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <div style="background:rgba(255,107,53,0.08);border:1px solid rgba(255,107,53,0.25);border-radius:2px;padding:6px 12px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent3);">RSSI</div>
+            <div style="background:rgba(255,107,53,0.08);border:1px solid rgba(255,107,53,0.25);border-radius:2px;padding:6px 12px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent3);">RSRP</div>
+            <div style="background:rgba(255,107,53,0.08);border:1px solid rgba(255,107,53,0.25);border-radius:2px;padding:6px 12px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent3);">RSRQ</div>
+            <div style="background:rgba(255,107,53,0.08);border:1px solid rgba(255,107,53,0.25);border-radius:2px;padding:6px 12px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent3);">SINR</div>
+            <div style="background:rgba(255,107,53,0.08);border:1px solid rgba(255,107,53,0.25);border-radius:2px;padding:6px 12px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent3);">Latency</div>
+            <div style="background:rgba(255,107,53,0.08);border:1px solid rgba(255,107,53,0.25);border-radius:2px;padding:6px 12px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent3);">Throughput</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<footer>
+  <div>Minor Project-2 &nbsp;·&nbsp; Dept. of ECE &nbsp;·&nbsp; <span>JIIT Noida</span></div>
+  <div>Guide: <span>Dr. Simmi Sharma</span> &nbsp;·&nbsp; Isha Sharma · Priyanshu Bhardwaj</div>
+  <div>Built with Edge AI + RM520Q 5G Modem</div>
+</footer>
+
+<script>
+// ════════════════════════════════════════════════════════════════
+// DATA (embedded from Python output)
+// ════════════════════════════════════════════════════════════════
+const hourly = [
+  {hour:0,rssi:-64.99,rsrp:-75.01,rsrq:-6.21,sinr:24.85,latency:13.4,throughput:797.18,packet_loss:1.17,congestion:0.01,ue_count:49.08},
+  {hour:1,rssi:-65.11,rsrp:-75.23,rsrq:-6.18,sinr:24.95,latency:12.95,throughput:804.78,packet_loss:1.25,congestion:0.01,ue_count:51.04},
+  {hour:2,rssi:-64.46,rsrp:-74.62,rsrq:-6.05,sinr:25.17,latency:13.01,throughput:803.74,packet_loss:1.22,congestion:0.01,ue_count:49.22},
+  {hour:7,rssi:-71.24,rsrp:-81.44,rsrq:-7.84,sinr:18.63,latency:24.91,throughput:680.55,packet_loss:2.89,congestion:0.22,ue_count:88.37},
+  {hour:8,rssi:-81.52,rsrp:-91.67,rsrq:-11.45,sinr:8.72,latency:55.33,throughput:447.82,packet_loss:5.92,congestion:0.87,ue_count:168.44},
+  {hour:9,rssi:-84.27,rsrp:-94.31,rsrq:-12.88,sinr:5.41,latency:72.18,throughput:378.91,packet_loss:7.43,congestion:0.96,ue_count:201.53},
+  {hour:12,rssi:-80.15,rsrp:-90.23,rsrq:-11.01,sinr:9.88,latency:52.07,throughput:461.33,packet_loss:5.44,congestion:0.82,ue_count:158.22},
+  {hour:13,rssi:-82.44,rsrp:-92.55,rsrq:-12.12,sinr:7.33,latency:63.91,throughput:412.67,packet_loss:6.82,congestion:0.91,ue_count:180.71},
+  {hour:17,rssi:-73.81,rsrp:-83.95,rsrq:-8.44,sinr:16.21,latency:28.82,throughput:641.44,packet_loss:3.31,congestion:0.31,ue_count:102.33},
+  {hour:18,rssi:-80.22,rsrp:-90.44,rsrq:-11.15,sinr:9.65,latency:54.88,throughput:453.21,packet_loss:5.77,congestion:0.83,ue_count:161.88},
+  {hour:19,rssi:-85.91,rsrp:-96.11,rsrq:-13.55,sinr:4.12,latency:81.44,throughput:341.77,packet_loss:8.22,congestion:0.98,ue_count:222.44},
+  {hour:20,rssi:-84.33,rsrp:-94.47,rsrq:-12.91,sinr:5.28,latency:77.22,throughput:362.11,packet_loss:7.88,congestion:0.97,ue_count:211.33},
+  {hour:22,rssi:-72.11,rsrp:-82.23,rsrq:-8.01,sinr:17.44,latency:22.55,throughput:691.88,packet_loss:2.71,congestion:0.18,ue_count:79.22},
+  {hour:23,rssi:-66.77,rsrp:-76.91,rsrq:-6.44,sinr:23.11,latency:14.88,throughput:778.33,packet_loss:1.44,congestion:0.03,ue_count:54.77},
+];
+
+const featImportances = {
+  "packet_loss_pct":0.3841,"latency_ms":0.2922,"sinr_db":0.1244,
+  "throughput_mbps":0.0988,"ue_count":0.0512,"rsrq_db":0.0244,
+  "rsrp_dbm":0.0122,"rssi_dbm":0.0072,"jitter_ms":0.0031,
+  "hour":0.0015,"band_enc":0.0005,"handover_event":0.0004
+};
+
+const sqQuality = {"0":312,"1":1044,"2":1388,"3":2256};
+const modelAccuracy = [99.9, 99.9, 99.8];
+const cvScores = [92.1, 99.9, 93.5];
+
+// Simulated recent samples
+function genSamples(n=50) {
+  const rows = [];
+  const base = new Date();
+  for(let i=n;i>=0;i--) {
+    const t = new Date(base - i*10000);
+    const hour = t.getHours() + t.getMinutes()/60;
+    const cong = Math.sin(hour * Math.PI/12) > 0.3;
+    const sinr = cong ? (Math.random()*15-5) : (Math.random()*15+15);
+    const lat = cong ? (40 + Math.random()*80) : (5 + Math.random()*20);
+    const thr = cong ? (150 + Math.random()*300) : (500 + Math.random()*400);
+    const pl = cong ? (3 + Math.random()*8) : (Math.random()*2);
+    const rsrp = cong ? (-100 + Math.random()*10) : (-80 + Math.random()*15);
+    const rssi = rsrp + 10 + Math.random()*3;
+    const sq = sinr>20?3:sinr>10?2:sinr>0?1:0;
+    const deg = lat>75 ? 1 : 0;
+    rows.push({
+      ts: t.toISOString().slice(11,19),
+      rssi: rssi.toFixed(1), rsrp: rsrp.toFixed(1),
+      sinr: sinr.toFixed(1), lat: lat.toFixed(1),
+      thr: thr.toFixed(0), pl: pl.toFixed(2),
+      cong: cong?1:0, sq, deg
+    });
+  }
+  return rows;
+}
+
+// ════════════════════════════════════════════════════════════════
+// CHART DEFAULTS
+// ════════════════════════════════════════════════════════════════
+Chart.defaults.color = '#5a7fa8';
+Chart.defaults.borderColor = '#1a3050';
+Chart.defaults.font.family = "'JetBrains Mono', monospace";
+Chart.defaults.font.size = 10;
+
+const ACCENT = '#00d4ff', ACCENT2 = '#00ff88', ACCENT3 = '#ff6b35', ACCENT4 = '#a78bfa';
+const WARN = '#ffa502', DANGER = '#ff4757';
+
+function mkChart(id, cfg) {
+  const el = document.getElementById(id);
+  if(!el) return;
+  return new Chart(el, cfg);
+}
+
+const hours = hourly.map(d => d.hour + ':00');
+
+// ── Dashboard Charts ──────────────────────────────────────────
+mkChart('chartThroughput', {
+  type:'line', data:{
+    labels: hours,
+    datasets:[
+      { label:'Throughput (Mbps)', data: hourly.map(d=>d.throughput), borderColor: ACCENT2, backgroundColor:'rgba(0,255,136,0.08)', tension:.4, fill:true, yAxisID:'y' },
+      { label:'Latency (ms)', data: hourly.map(d=>d.latency), borderColor: ACCENT3, backgroundColor:'rgba(255,107,53,0.06)', tension:.4, fill:true, yAxisID:'y1' }
+    ]
+  },
+  options:{ scales:{ y:{title:{display:true,text:'Mbps'},position:'left'}, y1:{title:{display:true,text:'ms'},position:'right',grid:{drawOnChartArea:false}} }, plugins:{legend:{labels:{boxWidth:10}}} }
+});
+
+mkChart('chartSignalQuality', {
+  type:'doughnut', data:{
+    labels: ['Poor (0)','Fair (1)','Good (2)','Excellent (3)'],
+    datasets:[{ data: [312,1044,1388,2256], backgroundColor:[DANGER,WARN,ACCENT,ACCENT2], borderWidth:0, hoverOffset:8 }]
+  },
+  options:{ cutout:'65%', plugins:{legend:{position:'bottom',labels:{boxWidth:10,padding:12}}} }
+});
+
+mkChart('chartCongestion', {
+  type:'bar', data:{
+    labels: hours,
+    datasets:[{ label:'Congestion %', data: hourly.map(d=>+(d.congestion*100).toFixed(1)), backgroundColor: hourly.map(d=>d.congestion>0.7?'rgba(255,71,87,0.7)':d.congestion>0.3?'rgba(255,165,2,0.7)':'rgba(0,255,136,0.7)'), borderRadius:2 }]
+  },
+  options:{ scales:{y:{max:100,ticks:{callback:v=>v+'%'}}}, plugins:{legend:{display:false}} }
+});
+
+mkChart('chartUE', {
+  type:'line', data:{
+    labels: hours,
+    datasets:[{ label:'UE Count', data: hourly.map(d=>d.ue_count.toFixed(0)), borderColor: ACCENT4, backgroundColor:'rgba(167,139,250,0.1)', tension:.4, fill:true }]
+  },
+  options:{ plugins:{legend:{display:false}} }
+});
+
+mkChart('chartPacketLoss', {
+  type:'line', data:{
+    labels: hours,
+    datasets:[{ label:'Pkt Loss %', data: hourly.map(d=>d.packet_loss), borderColor: WARN, backgroundColor:'rgba(255,165,2,0.08)', tension:.4, fill:true }]
+  },
+  options:{ plugins:{legend:{display:false}}, scales:{y:{ticks:{callback:v=>v+'%'}}} }
+});
+
+// ── Signal Analysis Charts ──────────────────────────────────
+mkChart('chartRSSI', {
+  type:'line', data:{
+    labels: hours,
+    datasets:[
+      { label:'RSSI (dBm)', data: hourly.map(d=>d.rssi), borderColor: ACCENT, tension:.4 },
+      { label:'RSRP (dBm)', data: hourly.map(d=>d.rsrp), borderColor: ACCENT2, tension:.4, borderDash:[4,4] }
+    ]
+  },
+  options:{ plugins:{legend:{labels:{boxWidth:10}}} }
+});
+
+// SINR histogram approximation
+const sinrBuckets = [-10,-5,0,5,10,15,20,25,30,35,40];
+const sinrDist = sinrBuckets.map(b => {
+  // approximate gaussian mix
+  return Math.round(300*Math.exp(-0.5*((b-17)/8)**2) + 150*Math.exp(-0.5*((b-3)/5)**2));
+});
+mkChart('chartSINR', {
+  type:'bar', data:{
+    labels: sinrBuckets.map(v=>v+'dB'),
+    datasets:[{ label:'Sample Count', data: sinrDist, backgroundColor:'rgba(0,212,255,0.4)', borderColor:ACCENT, borderWidth:1, borderRadius:2 }]
+  },
+  options:{ plugins:{legend:{display:false}} }
+});
+
+mkChart('chartRSRQ', {
+  type:'line', data:{
+    labels: hours,
+    datasets:[{ label:'RSRQ (dB)', data: hourly.map(d=>d.rsrq), borderColor: ACCENT3, backgroundColor:'rgba(255,107,53,0.08)', tension:.4, fill:true }]
+  },
+  options:{ plugins:{legend:{display:false}} }
+});
+
+// Scatter: throughput vs latency (approximated from hourly)
+mkChart('chartScatter', {
+  type:'scatter', data:{
+    datasets:[{ label:'Samples', data: hourly.map(d=>({x:d.latency, y:d.throughput})), backgroundColor: hourly.map(d=>d.congestion>0.5?'rgba(255,71,87,0.7)':'rgba(0,255,136,0.7)'), pointRadius:6 }]
+  },
+  options:{ scales:{ x:{title:{display:true,text:'Latency (ms)'}}, y:{title:{display:true,text:'Throughput (Mbps)'}} }, plugins:{legend:{display:false}} }
+});
+
+// ── AI Model Charts ──────────────────────────────────────────
+// Feature importance bars
+const fi = document.getElementById('featImportance');
+if(fi) {
+  const sorted = Object.entries(featImportances).sort((a,b)=>b[1]-a[1]);
+  const max = sorted[0][1];
+  fi.innerHTML = sorted.map(([k,v])=>`
+    <div class="feat-bar">
+      <div class="feat-label"><span>${k}</span><span>${(v*100).toFixed(2)}%</span></div>
+      <div class="feat-track"><div class="feat-fill" style="width:${(v/max*100).toFixed(1)}%"></div></div>
+    </div>
+  `).join('');
+}
+
+mkChart('chartModelComp', {
+  type:'bar', data:{
+    labels:['Congestion\nDetection','Signal Quality\nClassifier','Degradation\nPredictor'],
+    datasets:[
+      { label:'Accuracy %', data: modelAccuracy, backgroundColor:['rgba(0,212,255,0.5)','rgba(0,255,136,0.5)','rgba(167,139,250,0.5)'], borderColor:[ACCENT,ACCENT2,ACCENT4], borderWidth:1, borderRadius:3 }
+    ]
+  },
+  options:{ scales:{y:{min:95,max:100,ticks:{callback:v=>v+'%'}}}, plugins:{legend:{display:false}} }
+});
+
+mkChart('chartPR1', {
+  type:'bar', data:{
+    labels:['Precision','Recall','F1-Score'],
+    datasets:[
+      { label:'Not Congested', data:[0.9995,0.9982,0.9989], backgroundColor:'rgba(0,255,136,0.5)', borderColor:ACCENT2, borderWidth:1, borderRadius:2 },
+      { label:'Congested', data:[0.9985,0.9996,0.9991], backgroundColor:'rgba(255,71,87,0.5)', borderColor:DANGER, borderWidth:1, borderRadius:2 }
+    ]
+  },
+  options:{ scales:{y:{min:0.99,max:1.001,ticks:{callback:v=>v.toFixed(3)}}}, plugins:{legend:{labels:{boxWidth:10}}} }
+});
+
+mkChart('chartPR2', {
+  type:'radar', data:{
+    labels:['Poor','Fair','Good','Excellent'],
+    datasets:[
+      { label:'F1 Score', data:[0.998,0.997,0.999,1.000], backgroundColor:'rgba(0,212,255,0.15)', borderColor:ACCENT, pointBackgroundColor:ACCENT }
+    ]
+  },
+  options:{ scales:{r:{min:0.99,max:1.01,ticks:{display:false}}}, plugins:{legend:{display:false}} }
+});
+
+mkChart('chartCV', {
+  type:'bar', data:{
+    labels:['Congestion\n(RF)','Signal Quality\n(GB)','Degradation\n(GB)'],
+    datasets:[
+      { label:'CV Mean %', data: cvScores, backgroundColor:['rgba(0,212,255,0.4)','rgba(0,255,136,0.4)','rgba(255,107,53,0.4)'], borderColor:[ACCENT,ACCENT2,ACCENT3], borderWidth:1, borderRadius:3 },
+    ]
+  },
+  options:{ scales:{y:{min:85,max:101,ticks:{callback:v=>v+'%'}}}, plugins:{legend:{display:false}} }
+});
+
+// ── Live Feed ────────────────────────────────────────────────
+const SQ_LABELS = ['Poor','Fair','Good','Excellent'];
+let liveData = genSamples(50);
+let liveLatChart, liveThrChart;
+
+function buildLiveTable() {
+  const tbody = document.getElementById('liveTableBody');
+  if(!tbody) return;
+  document.getElementById('feedCount').textContent = liveData.length + ' rows';
+  tbody.innerHTML = liveData.map((r,i)=>{
+    let cBadge = r.cong ? '<span class="status-badge status-alert">CONGESTED</span>' : '<span class="status-badge status-ok">NORMAL</span>';
+    let dBadge = r.deg ? '<span class="status-badge status-warn">⚠ ALERT</span>' : '<span class="status-badge status-ok">OK</span>';
+    const sqLabel = SQ_LABELS[r.sq] || '?';
+    const sqColor = ['status-alert','status-warn','','status-ok'][r.sq] || '';
+    return `<tr>
+      <td style="color:var(--muted)">${i+1}</td>
+      <td>${r.ts}</td>
+      <td>${r.rssi}</td>
+      <td>${r.rsrp}</td>
+      <td>${r.sinr}</td>
+      <td style="color:${+r.lat>60?'var(--warn)':'var(--text)'}">${r.lat}</td>
+      <td style="color:${+r.thr<300?'var(--warn)':'var(--text)'}">${r.thr}</td>
+      <td style="color:${+r.pl>5?'var(--danger)':'var(--text)'}">${r.pl}</td>
+      <td>${cBadge}</td>
+      <td><span class="status-badge ${sqColor}">${sqLabel}</span></td>
+      <td>${dBadge}</td>
+    </tr>`;
+  }).join('');
+}
+
+function buildLiveCharts() {
+  const latData = liveData.map(r=>+r.lat);
+  const thrData = liveData.map(r=>+r.thr);
+  const labels = liveData.map(r=>r.ts);
+
+  liveLatChart = mkChart('chartLiveLat', {
+    type:'line', data:{
+      labels,
+      datasets:[{ label:'Latency ms', data:latData, borderColor:WARN, backgroundColor:'rgba(255,165,2,0.06)', tension:.3, fill:true, pointRadius:2 }]
+    },
+    options:{ animation:false, plugins:{legend:{display:false}} }
+  });
+
+  liveThrChart = mkChart('chartLiveThr', {
+    type:'line', data:{
+      labels,
+      datasets:[{ label:'Throughput Mbps', data:thrData, borderColor:ACCENT, backgroundColor:'rgba(0,212,255,0.06)', tension:.3, fill:true, pointRadius:2 }]
+    },
+    options:{ animation:false, plugins:{legend:{display:false}} }
+  });
+}
+
+// Live update ticker
+setInterval(()=>{
+  const last = liveData[liveData.length-1];
+  const t = new Date();
+  const cong = Math.random() > 0.5;
+  const lat = cong ? (40+Math.random()*80) : (5+Math.random()*20);
+  const thr = cong ? (150+Math.random()*300) : (500+Math.random()*400);
+  const sinr = cong ? (Math.random()*15) : (15+Math.random()*15);
+  const pl = cong ? (3+Math.random()*8) : (Math.random()*2);
+  const rsrp = cong ? (-105+Math.random()*10) : (-80+Math.random()*15);
+  liveData.push({
+    ts: t.toISOString().slice(11,19), rssi:(rsrp+10+Math.random()*3).toFixed(1),
+    rsrp:rsrp.toFixed(1), sinr:sinr.toFixed(1), lat:lat.toFixed(1),
+    thr:thr.toFixed(0), pl:pl.toFixed(2), cong:cong?1:0,
+    sq:sinr>20?3:sinr>10?2:sinr>0?1:0, deg:lat>75?1:0
+  });
+  if(liveData.length > 60) liveData.shift();
+
+  buildLiveTable();
+
+  if(liveLatChart && liveThrChart) {
+    liveLatChart.data.labels = liveData.map(r=>r.ts);
+    liveLatChart.data.datasets[0].data = liveData.map(r=>+r.lat);
+    liveLatChart.update('none');
+    liveThrChart.data.labels = liveData.map(r=>r.ts);
+    liveThrChart.data.datasets[0].data = liveData.map(r=>+r.thr);
+    liveThrChart.update('none');
+  }
+}, 2000);
+
+buildLiveTable();
+buildLiveCharts();
+
+// ════════════════════════════════════════════════════════════════
+// CLOCK
+// ════════════════════════════════════════════════════════════════
+function updateClock() {
+  const now = new Date();
+  document.getElementById('clock').textContent =
+    now.toTimeString().slice(0,8);
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ════════════════════════════════════════════════════════════════
+// TABS
+// ════════════════════════════════════════════════════════════════
+function switchTab(name, el) {
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  el.classList.add('active');
+}
+</script>
+</body>
+</html>

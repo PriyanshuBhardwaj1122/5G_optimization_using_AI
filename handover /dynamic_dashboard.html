@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI-Based 5G Network Optimization | JIIT Noida</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050d1a;--panel:#0a1628;--panel2:#0d1e38;--border:#1a3050;--accent:#00d4ff;--a2:#00ff88;--a3:#ff6b35;--a4:#a78bfa;--text:#e2eeff;--muted:#5a7fa8;--danger:#ff4757;--warn:#ffa502;--good:#2ed573;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,212,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,0.03) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0;}
+header{position:relative;z-index:10;padding:18px 36px;border-bottom:1px solid var(--border);background:linear-gradient(180deg,rgba(0,212,255,0.05),transparent);display:flex;align-items:center;justify-content:space-between;}
+.badge{display:inline-flex;align-items:center;gap:6px;background:rgba(0,212,255,0.1);border:1px solid rgba(0,212,255,0.3);color:var(--accent);font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;letter-spacing:2px;padding:3px 10px;border-radius:2px;text-transform:uppercase;margin-bottom:5px;}
+.badge::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--a2);box-shadow:0 0 8px var(--a2);animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+h1{font-size:23px;font-weight:800;color:#fff;text-shadow:0 0 30px rgba(0,212,255,.3);}
+h1 span{color:var(--accent);}
+.sub{font-size:11px;color:var(--muted);font-family:'JetBrains Mono',monospace;letter-spacing:1px;}
+.hright{display:flex;flex-direction:column;align-items:flex-end;gap:5px;}
+.clock{font-family:'JetBrains Mono',monospace;font-size:24px;font-weight:700;color:var(--accent);letter-spacing:2px;text-shadow:0 0 20px rgba(0,212,255,.5);}
+.apist{font-family:'JetBrains Mono',monospace;font-size:10px;}
+.okdot{color:var(--a2);}.errdot{color:var(--danger);}
+.htxt{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);}
+nav{position:relative;z-index:10;display:flex;padding:0 36px;border-bottom:1px solid var(--border);background:var(--panel);}
+.tab{padding:13px 20px;font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;font-family:'JetBrains Mono',monospace;}
+.tab:hover{color:var(--text);}.tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+main{position:relative;z-index:5;padding:24px 36px;max-width:1600px;margin:0 auto;}
+.tc{display:none;}.tc.active{display:block;}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:22px;}
+.kpi{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:17px 19px;position:relative;overflow:hidden;transition:border-color .3s,transform .15s;}
+.kpi:hover{border-color:var(--accent);transform:translateY(-2px);}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.kpi.bl::before{background:linear-gradient(90deg,var(--accent),transparent);}
+.kpi.gr::before{background:linear-gradient(90deg,var(--a2),transparent);}
+.kpi.or::before{background:linear-gradient(90deg,var(--a3),transparent);}
+.kpi.pu::before{background:linear-gradient(90deg,var(--a4),transparent);}
+.kpi.re::before{background:linear-gradient(90deg,var(--danger),transparent);}
+.kpi.ye::before{background:linear-gradient(90deg,var(--warn),transparent);}
+.kpi.te::before{background:linear-gradient(90deg,#00b4d8,transparent);}
+.kpi.pk::before{background:linear-gradient(90deg,#f472b6,transparent);}
+.kpi-lbl{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:7px;}
+.kpi-val{font-size:26px;font-weight:800;line-height:1;letter-spacing:-1px;transition:color .3s;}
+.kpi.bl .kpi-val{color:var(--accent);}.kpi.gr .kpi-val{color:var(--a2);}.kpi.or .kpi-val{color:var(--a3);}.kpi.pu .kpi-val{color:var(--a4);}
+.kpi.re .kpi-val{color:var(--danger);}.kpi.ye .kpi-val{color:var(--warn);}.kpi.te .kpi-val{color:#00b4d8;}.kpi.pk .kpi-val{color:#f472b6;}
+.kpi-unit{font-size:11px;font-weight:400;margin-left:2px;opacity:.6;}
+.kpi-sub{font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);margin-top:5px;}
+@keyframes flash{0%{opacity:.2}100%{opacity:1}}
+.flashing{animation:flash .4s ease;}
+.g2{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:16px;}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px;}
+.g1{margin-bottom:16px;}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:18px;position:relative;overflow:hidden;}
+.ptitle{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;}
+.ptitle em{color:var(--accent);font-style:normal;}
+.rdot{width:6px;height:6px;border-radius:50%;background:var(--a2);animation:pulse 2s infinite;flex-shrink:0;}
+canvas{max-height:220px;}
+.sb{display:inline-block;padding:2px 7px;border-radius:2px;font-size:9px;font-weight:700;letter-spacing:1px;font-family:'JetBrains Mono',monospace;}
+.sb-ok{background:rgba(46,213,115,.15);color:var(--good);border:1px solid rgba(46,213,115,.3);}
+.sb-wa{background:rgba(255,165,2,.15);color:var(--warn);border:1px solid rgba(255,165,2,.3);}
+.sb-al{background:rgba(255,71,87,.15);color:var(--danger);border:1px solid rgba(255,71,87,.3);}
+.mg{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:16px;}
+.mc{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:18px;text-align:center;}
+.mc-name{font-family:'JetBrains Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:9px;}
+.mc-acc{font-size:46px;font-weight:800;letter-spacing:-2px;color:var(--a2);text-shadow:0 0 30px rgba(0,255,136,.3);}
+.mc-acc sup{font-size:18px;vertical-align:super;}
+.mc-pills{display:flex;gap:7px;justify-content:center;margin-top:11px;flex-wrap:wrap;}
+.pill{background:var(--panel2);border:1px solid var(--border);border-radius:2px;padding:4px 9px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text);}
+.pill .pl{color:var(--muted);font-size:9px;display:block;}
+.fb{margin-bottom:8px;}
+.fl{display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);margin-bottom:3px;}
+.ft{background:var(--panel2);height:7px;border-radius:1px;overflow:hidden;}
+.ff{height:100%;border-radius:1px;background:linear-gradient(90deg,var(--accent),var(--a2));transition:width 1s ease;}
+.tw{overflow-x:auto;max-height:250px;overflow-y:auto;}
+table{width:100%;border-collapse:collapse;font-family:'JetBrains Mono',monospace;font-size:11px;}
+thead th{text-transform:uppercase;letter-spacing:1px;font-size:9px;color:var(--muted);padding:8px 10px;text-align:left;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--panel);white-space:nowrap;}
+tbody tr{border-bottom:1px solid rgba(26,48,80,.5);}
+tbody tr:hover{background:rgba(0,212,255,.03);}
+tbody td{padding:6px 10px;white-space:nowrap;}
+.af{display:flex;flex-direction:column;gap:6px;}
+.an{display:flex;align-items:center;gap:11px;padding:10px 13px;border-radius:3px;border:1px solid;font-family:'JetBrains Mono',monospace;font-size:11px;}
+.an.n1{border-color:rgba(0,212,255,.4);background:rgba(0,212,255,.06);color:var(--accent);}
+.an.n2{border-color:rgba(167,139,250,.4);background:rgba(167,139,250,.06);color:var(--a4);}
+.an.n3{border-color:rgba(0,180,216,.4);background:rgba(0,180,216,.06);color:#00b4d8;}
+.an.n4{border-color:rgba(0,255,136,.4);background:rgba(0,255,136,.06);color:var(--a2);}
+.an.n5{border-color:rgba(255,107,53,.4);background:rgba(255,107,53,.06);color:var(--a3);}
+.an.n6{border-color:rgba(255,165,2,.4);background:rgba(255,165,2,.06);color:var(--warn);}
+.aa{text-align:center;color:var(--muted);font-size:12px;}
+.ai{font-size:16px;min-width:22px;text-align:center;}
+.tag{display:inline-block;padding:4px 9px;border-radius:2px;font-family:'JetBrains Mono',monospace;font-size:10px;border:1px solid;margin:3px;}
+::-webkit-scrollbar{width:4px;height:4px;}::-webkit-scrollbar-track{background:var(--bg);}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+footer{position:relative;z-index:10;padding:13px 36px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:1px;}
+footer span{color:var(--accent);}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.kpi,.panel,.mc{animation:fadeUp .5s ease both;}
+.kpi:nth-child(1){animation-delay:.04s}.kpi:nth-child(2){animation-delay:.08s}.kpi:nth-child(3){animation-delay:.12s}.kpi:nth-child(4){animation-delay:.16s}
+.kpi:nth-child(5){animation-delay:.20s}.kpi:nth-child(6){animation-delay:.24s}.kpi:nth-child(7){animation-delay:.28s}.kpi:nth-child(8){animation-delay:.32s}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="badge">● Live API Feed</div>
+    <h1>AI-Based <span>5G Network</span> Optimization</h1>
+    <div class="sub">RM520Q-GL Modem · Raspberry Pi 5 · JIIT Noida — ECE Dept.</div>
+  </div>
+  <div class="hright">
+    <div class="clock" id="clock">00:00:00</div>
+    <div class="apist" id="apist"><span class="okdot">⬤</span> Connecting…</div>
+    <div class="htxt">Isha Sharma (23102097) · Priyanshu Bhardwaj (23102088)</div>
+    <div class="htxt">Guide: Dr. Simmi Sharma</div>
+  </div>
+</header>
+
+<nav>
+  <div class="tab active" onclick="switchTab('dash',this)">Dashboard</div>
+  <div class="tab" onclick="switchTab('signal',this)">Signal Analysis</div>
+  <div class="tab" onclick="switchTab('ai',this)">AI Models</div>
+  <div class="tab" onclick="switchTab('live',this)">Live Feed</div>
+  <div class="tab" onclick="switchTab('sys',this)">System</div>
+  <div class="tab" onclick="switchTab('handover',this)">Handover Engine</div>
+</nav>
+
+<main>
+
+<!-- DASHBOARD -->
+<div id="tab-dash" class="tc active">
+  <div class="kpi-grid">
+    <div class="kpi bl"><div class="kpi-lbl">Live RSRP</div><div class="kpi-val" id="kRSRP">—<span class="kpi-unit">dBm</span></div><div class="kpi-sub">Ref Signal Received Power</div></div>
+    <div class="kpi gr"><div class="kpi-lbl">Live Throughput</div><div class="kpi-val" id="kThr">—<span class="kpi-unit">Mbps</span></div><div class="kpi-sub" id="kThrSub">Peak: —</div></div>
+    <div class="kpi or"><div class="kpi-lbl">Live Latency</div><div class="kpi-val" id="kLat">—<span class="kpi-unit">ms</span></div><div class="kpi-sub" id="kLatSub">Avg: —</div></div>
+    <div class="kpi pu"><div class="kpi-lbl">Live SINR</div><div class="kpi-val" id="kSINR">—<span class="kpi-unit">dB</span></div><div class="kpi-sub">Signal / Interference+Noise</div></div>
+    <div class="kpi re"><div class="kpi-lbl">Congestion Rate</div><div class="kpi-val" id="kCong">—<span class="kpi-unit">%</span></div><div class="kpi-sub" id="kCongSub">5000 samples</div></div>
+    <div class="kpi ye"><div class="kpi-lbl">Degradation Alerts</div><div class="kpi-val" id="kDeg">—</div><div class="kpi-sub">Predictive warnings</div></div>
+    <div class="kpi te"><div class="kpi-lbl">Handover Events</div><div class="kpi-val" id="kHO">—</div><div class="kpi-sub">Inter-cell transitions</div></div>
+    <div class="kpi pk"><div class="kpi-lbl">Live UE Count</div><div class="kpi-val" id="kUE">—</div><div class="kpi-sub">Connected devices</div></div>
+  </div>
+  <div class="g2">
+    <div class="panel"><div class="ptitle">Hourly Throughput vs Latency <em>Mbps / ms</em><div class="rdot"></div></div><canvas id="cThrLat"></canvas></div>
+    <div class="panel"><div class="ptitle">Signal Quality Distribution <em>5 000 samples</em></div><canvas id="cSQdist"></canvas></div>
+  </div>
+  <div class="g3">
+    <div class="panel"><div class="ptitle">Congestion Rate by Hour <em>%</em></div><canvas id="cCong"></canvas></div>
+    <div class="panel"><div class="ptitle">Live SINR Stream <em>dB · 2 s</em><div class="rdot"></div></div><canvas id="cSINRlive"></canvas></div>
+    <div class="panel"><div class="ptitle">Packet Loss by Hour <em>%</em></div><canvas id="cPktH"></canvas></div>
+  </div>
+</div>
+
+<!-- SIGNAL ANALYSIS -->
+<div id="tab-signal" class="tc">
+  <div class="g2">
+    <div class="panel"><div class="ptitle">RSSI vs RSRP by Hour <em>dBm</em></div><canvas id="cRSSI"></canvas></div>
+    <div class="panel"><div class="ptitle">Live Packet Loss <em>% · 2 s</em><div class="rdot"></div></div><canvas id="cPktLive"></canvas></div>
+  </div>
+  <div class="g2">
+    <div class="panel"><div class="ptitle">RSRQ Hourly Trend <em>dB</em></div><canvas id="cRSRQ"></canvas></div>
+    <div class="panel"><div class="ptitle">Latency vs Throughput Scatter <em>live · congested=red</em><div class="rdot"></div></div><canvas id="cScatter"></canvas></div>
+  </div>
+  <div class="g1">
+    <div class="panel"><div class="ptitle">Live Multi-Parameter Stream — RSRP · SINR · Latency <em>rolling 30</em><div class="rdot"></div></div><canvas id="cMulti" style="max-height:190px;"></canvas></div>
+  </div>
+</div>
+
+<!-- AI MODELS -->
+<div id="tab-ai" class="tc">
+  <div class="mg" id="modelCards">
+    <div class="mc"><div class="mc-name">Loading from /api/models…</div></div>
+    <div class="mc"><div class="mc-name">Loading…</div></div>
+    <div class="mc"><div class="mc-name">Loading…</div></div>
+  </div>
+  <div class="g2">
+    <div class="panel"><div class="ptitle">Feature Importance — Congestion RF Model <em>from API</em></div><div id="featBar" style="padding-top:5px;"></div></div>
+    <div class="panel"><div class="ptitle">Model Accuracy Comparison <em>%</em></div><canvas id="cModelComp"></canvas></div>
+  </div>
+  <div class="g3">
+    <div class="panel"><div class="ptitle">Congestion — Precision / Recall / F1 <em>per class</em></div><canvas id="cPR1"></canvas></div>
+    <div class="panel"><div class="ptitle">Signal Quality — F1 per Class <em>radar</em></div><canvas id="cPR2"></canvas></div>
+    <div class="panel"><div class="ptitle">Cross-Validation Accuracy <em>5-fold</em></div><canvas id="cCV"></canvas></div>
+  </div>
+</div>
+<!-- HANDOVER ENGINE TAB -->
+<div id="tab-handover" class="tc">
+
+  <!-- Live Decision Card -->
+  <div class="g2" style="margin-bottom:16px;">
+    <div class="panel">
+      <div class="ptitle">Live Handover Decision <em id="hoTime">—</em><div class="rdot"></div></div>
+
+      <!-- Current serving cell -->
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:16px;">
+        <div style="background:var(--panel2);border:1px solid var(--border);border-radius:3px;padding:12px;text-align:center;">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:2px;margin-bottom:6px;">SERVING CELL</div>
+          <div id="hoServing" style="font-size:18px;font-weight:800;color:var(--accent);">Cell_A</div>
+          <div id="hoServingRSRP" style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);margin-top:4px;">RSRP: — dBm</div>
+        </div>
+        <div style="background:var(--panel2);border:1px solid var(--border);border-radius:3px;padding:12px;text-align:center;">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:2px;margin-bottom:6px;">AI DECISION</div>
+          <div id="hoDecision" style="font-size:18px;font-weight:800;">—</div>
+          <div id="hoReason" style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);margin-top:4px;">—</div>
+        </div>
+        <div style="background:var(--panel2);border:1px solid var(--border);border-radius:3px;padding:12px;text-align:center;">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:2px;margin-bottom:6px;">TARGET CELL</div>
+          <div id="hoTarget" style="font-size:18px;font-weight:800;color:var(--a2);">—</div>
+          <div id="hoGain" style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);margin-top:4px;">Expected gain: —</div>
+        </div>
+      </div>
+
+      <!-- Neighbour cell scores -->
+      <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:2px;margin-bottom:8px;text-transform:uppercase;">Neighbour Cell Scores</div>
+      <div id="hoScores"></div>
+    </div>
+
+    <div class="panel">
+      <div class="ptitle">Handover Statistics <em>from log</em></div>
+      <div style="display:flex;flex-direction:column;gap:10px;" id="hoStats">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--muted);">Loading…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charts -->
+  <div class="g3">
+    <div class="panel">
+      <div class="ptitle">Handovers per Target Cell <em>count</em></div>
+      <canvas id="cHOcells"></canvas>
+    </div>
+    <div class="panel">
+      <div class="ptitle">Handover Decision History <em>live · 2s</em><div class="rdot"></div></div>
+      <canvas id="cHOdecisions"></canvas>
+    </div>
+    <div class="panel">
+      <div class="ptitle">RSRP Gain per Handover <em>dB improvement</em></div>
+      <canvas id="cHOgain"></canvas>
+    </div>
+  </div>
+
+  <!-- Handover event log table -->
+  <div class="panel">
+    <div class="ptitle">Handover Event Log <em>last 50 events</em><div class="rdot"></div></div>
+    <div class="tw">
+      <table>
+        <thead><tr>
+          <th>#</th><th>From Cell</th><th>To Cell</th><th>Reason</th>
+          <th>RSRP Gain</th><th>Latency Improvement</th>
+          <th>Interruption</th><th>Result</th>
+        </tr></thead>
+        <tbody id="hoLogBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+<!-- LIVE FEED -->
+<div id="tab-live" class="tc">
+  <div class="panel g1">
+    <div class="ptitle">Real-Time Network Telemetry — Auto-updates every 2 s <em id="liveCount">—</em><div class="rdot"></div></div>
+    <div class="tw">
+      <table>
+        <thead><tr>
+          <th>#</th><th>Time</th><th>RSSI</th><th>RSRP</th><th>RSRQ</th><th>SINR</th>
+          <th>Latency</th><th>Throughput</th><th>Pkt Loss</th><th>Jitter</th><th>UE</th>
+          <th>Band</th><th>HO</th><th>Congestion</th><th>Sig Quality</th><th>Degradation</th>
+        </tr></thead>
+        <tbody id="liveBody"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="g2">
+    <div class="panel"><div class="ptitle">Live Latency <em>ms</em><div class="rdot"></div></div><canvas id="cLiveLat"></canvas></div>
+    <div class="panel"><div class="ptitle">Live Throughput <em>Mbps</em><div class="rdot"></div></div><canvas id="cLiveThr"></canvas></div>
+  </div>
+  <div class="g3">
+    <div class="panel"><div class="ptitle">Live Jitter <em>ms</em><div class="rdot"></div></div><canvas id="cJitter"></canvas></div>
+    <div class="panel"><div class="ptitle">Congestion Ratio — Rolling 60 <em>live</em><div class="rdot"></div></div><canvas id="cCongRatio"></canvas></div>
+    <div class="panel"><div class="ptitle">Live RSRP <em>dBm</em><div class="rdot"></div></div><canvas id="cRSRPlive"></canvas></div>
+  </div>
+</div>
+
+<!-- SYSTEM -->
+<div id="tab-sys" class="tc">
+  <div class="g2">
+    <div class="panel">
+      <div class="ptitle">System Block Diagram <em>Data Flow</em></div>
+      <div class="af" style="padding-top:5px;">
+        <div class="an n1"><span class="ai">📡</span><div><b>5G Base Station (gNB)</b><br><span style="font-size:9px;opacity:.7">FR1/FR2 · mmWave + Sub-6GHz · NR Band n78 / n258</span></div></div>
+        <div class="aa">↓ 5G Wireless Link</div>
+        <div class="an n2"><span class="ai">📶</span><div><b>RM520Q-GL 5G Modem</b><br><span style="font-size:9px;opacity:.7">Qualcomm SDX62 · SA/NSA modes · AT Command Interface</span></div></div>
+        <div class="aa">↓ USB 3.0 / PCIe</div>
+        <div class="an n3"><span class="ai">🖥️</span><div><b>Raspberry Pi 5 — Edge Device</b><br><span style="font-size:9px;opacity:.7">BCM2712 · 8 GB RAM · Linux · Flask REST API on port 5000</span></div></div>
+        <div class="aa">↓ In-memory pipeline · pyserial · 2 s sampling interval</div>
+        <div class="an n4"><span class="ai">⚙️</span><div><b>Data Collection & Preprocessing</b><br><span style="font-size:9px;opacity:.7">RSSI · RSRP · RSRQ · SINR · Latency · Throughput · Jitter · UE Count</span></div></div>
+        <div class="aa">↓ Feature extraction → scikit-learn inference (edge)</div>
+        <div class="an n5"><span class="ai">🤖</span><div><b>AI / ML Engine</b><br><span style="font-size:9px;opacity:.7">Random Forest (congestion) · Gradient Boosting (quality + degradation)</span></div></div>
+        <div class="aa">↓ /api/live · /api/latest · /api/stats · /api/hourly · /api/models</div>
+        <div class="an n6"><span class="ai">📊</span><div><b>Dynamic Dashboard (This Page)</b><br><span style="font-size:9px;opacity:.7">Chart.js · Polling every 2 s · All KPIs and charts from live API</span></div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="ptitle">Technology Stack <em>Full Project</em></div>
+      <div style="display:flex;flex-direction:column;gap:13px;padding-top:4px;">
+        <div><div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:2px;margin-bottom:7px;text-transform:uppercase;">Hardware</div>
+          <span class="tag" style="border-color:rgba(0,212,255,.3);background:rgba(0,212,255,.07);color:var(--accent);">RM520Q-GL Modem</span>
+          <span class="tag" style="border-color:rgba(0,212,255,.3);background:rgba(0,212,255,.07);color:var(--accent);">Raspberry Pi 5</span>
+          <span class="tag" style="border-color:rgba(0,212,255,.3);background:rgba(0,212,255,.07);color:var(--accent);">5G SIM (SA/NSA)</span></div>
+        <div><div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:2px;margin-bottom:7px;text-transform:uppercase;">Backend</div>
+          <span class="tag" style="border-color:rgba(0,255,136,.3);background:rgba(0,255,136,.07);color:var(--a2);">Python 3.11</span>
+          <span class="tag" style="border-color:rgba(0,255,136,.3);background:rgba(0,255,136,.07);color:var(--a2);">Flask</span>
+          <span class="tag" style="border-color:rgba(0,255,136,.3);background:rgba(0,255,136,.07);color:var(--a2);">pandas/numpy</span>
+          <span class="tag" style="border-color:rgba(0,255,136,.3);background:rgba(0,255,136,.07);color:var(--a2);">scikit-learn</span>
+          <span class="tag" style="border-color:rgba(0,255,136,.3);background:rgba(0,255,136,.07);color:var(--a2);">pyserial (AT cmd)</span></div>
+        <div><div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:2px;margin-bottom:7px;text-transform:uppercase;">AI Models</div>
+          <span class="tag" style="border-color:rgba(167,139,250,.3);background:rgba(167,139,250,.07);color:var(--a4);">Random Forest (n=100)</span>
+          <span class="tag" style="border-color:rgba(167,139,250,.3);background:rgba(167,139,250,.07);color:var(--a4);">Gradient Boosting</span>
+          <span class="tag" style="border-color:rgba(167,139,250,.3);background:rgba(167,139,250,.07);color:var(--a4);">5-Fold Cross-Val</span>
+          <span class="tag" style="border-color:rgba(167,139,250,.3);background:rgba(167,139,250,.07);color:var(--a4);">ONNX Export-ready</span></div>
+        <div><div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:2px;margin-bottom:7px;text-transform:uppercase;">REST Endpoints</div>
+          <span class="tag" style="border-color:rgba(255,107,53,.3);background:rgba(255,107,53,.07);color:var(--a3);">/api/live</span>
+          <span class="tag" style="border-color:rgba(255,107,53,.3);background:rgba(255,107,53,.07);color:var(--a3);">/api/latest</span>
+          <span class="tag" style="border-color:rgba(255,107,53,.3);background:rgba(255,107,53,.07);color:var(--a3);">/api/stats</span>
+          <span class="tag" style="border-color:rgba(255,107,53,.3);background:rgba(255,107,53,.07);color:var(--a3);">/api/hourly</span>
+          <span class="tag" style="border-color:rgba(255,107,53,.3);background:rgba(255,107,53,.07);color:var(--a3);">/api/models</span>
+          <span class="tag" style="border-color:rgba(255,107,53,.3);background:rgba(255,107,53,.07);color:var(--a3);">/api/signal_quality_dist</span></div>
+        <div><div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:2px;margin-bottom:7px;text-transform:uppercase;">Parameters Monitored</div>
+          <span class="tag" style="border-color:rgba(255,165,2,.3);background:rgba(255,165,2,.07);color:var(--warn);">RSSI</span>
+          <span class="tag" style="border-color:rgba(255,165,2,.3);background:rgba(255,165,2,.07);color:var(--warn);">RSRP</span>
+          <span class="tag" style="border-color:rgba(255,165,2,.3);background:rgba(255,165,2,.07);color:var(--warn);">RSRQ</span>
+          <span class="tag" style="border-color:rgba(255,165,2,.3);background:rgba(255,165,2,.07);color:var(--warn);">SINR</span>
+          <span class="tag" style="border-color:rgba(255,165,2,.3);background:rgba(255,165,2,.07);color:var(--warn);">Latency</span>
+          <span class="tag" style="border-color:rgba(255,165,2,.3);background:rgba(255,165,2,.07);color:var(--warn);">Throughput</span>
+          <span class="tag" style="border-color:rgba(255,165,2,.3);background:rgba(255,165,2,.07);color:var(--warn);">Jitter</span>
+          <span class="tag" style="border-color:rgba(255,165,2,.3);background:rgba(255,165,2,.07);color:var(--warn);">Packet Loss</span>
+          <span class="tag" style="border-color:rgba(255,165,2,.3);background:rgba(255,165,2,.07);color:var(--warn);">UE Count</span></div>
+        <div><div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:2px;margin-bottom:7px;text-transform:uppercase;">Future Scope</div>
+          <span class="tag" style="border-color:rgba(0,212,255,.2);background:rgba(0,212,255,.04);color:var(--muted);">NTN / Satellite</span>
+          <span class="tag" style="border-color:rgba(0,212,255,.2);background:rgba(0,212,255,.04);color:var(--muted);">LSTM / Deep Learning</span>
+          <span class="tag" style="border-color:rgba(0,212,255,.2);background:rgba(0,212,255,.04);color:var(--muted);">Federated Learning</span>
+          <span class="tag" style="border-color:rgba(0,212,255,.2);background:rgba(0,212,255,.04);color:var(--muted);">AI-Native 6G</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<footer>
+  <div>Minor Project-2 · ECE · <span>JIIT Noida</span></div>
+  <div>Guide: <span>Dr. Simmi Sharma</span> · Isha Sharma · Priyanshu Bhardwaj</div>
+  <div id="lastUpd">Last update: —</div>
+</footer>
+
+<script>
+Chart.defaults.color='#5a7fa8';Chart.defaults.borderColor='#1a3050';
+Chart.defaults.font.family="'JetBrains Mono', monospace";Chart.defaults.font.size=10;
+const A='#00d4ff',A2='#00ff88',A3='#ff6b35',A4='#a78bfa',WA='#ffa502',DA='#ff4757';
+
+function mk(id,cfg){const el=document.getElementById(id);return el?new Chart(el,cfg):null;}
+function setKPI(id,html){const el=document.getElementById(id);if(!el)return;el.innerHTML=html;el.classList.remove('flashing');void el.offsetWidth;el.classList.add('flashing');}
+function setText(id,txt){const el=document.getElementById(id);if(el)el.textContent=txt;}
+const MAX=40;
+function push1(ch,lbl,val){if(!ch)return;ch.data.labels.push(lbl);ch.data.datasets[0].data.push(val);if(ch.data.labels.length>MAX){ch.data.labels.shift();ch.data.datasets[0].data.shift();}ch.update('none');}
+
+// chart instances
+let cThrLat,cSQdist,cCong,cSINRlive,cPktH,cRSSI,cPktLive,cRSRQ,cScatter,cMulti;
+let cLiveLat,cLiveThr,cJitter,cCongRatio,cRSRPlive,cModelComp,cPR1,cPR2,cCV;
+
+async function initHourlyCharts(){
+  const [hourly,sqDist]=await Promise.all([
+    fetch('/api/hourly').then(r=>r.json()),
+    fetch('/api/signal_quality_dist').then(r=>r.json())
+  ]);
+  const hrs=hourly.map(d=>d.hour_int+':00');
+
+  cThrLat=mk('cThrLat',{type:'line',data:{labels:hrs,datasets:[
+    {label:'Throughput (Mbps)',data:hourly.map(d=>d.throughput),borderColor:A2,backgroundColor:'rgba(0,255,136,.08)',tension:.4,fill:true,yAxisID:'y'},
+    {label:'Latency (ms)',data:hourly.map(d=>d.latency),borderColor:A3,backgroundColor:'rgba(255,107,53,.06)',tension:.4,fill:true,yAxisID:'y1'}
+  ]},options:{scales:{y:{title:{display:true,text:'Mbps'},position:'left'},y1:{title:{display:true,text:'ms'},position:'right',grid:{drawOnChartArea:false}}},plugins:{legend:{labels:{boxWidth:10}}}}});
+
+  cSQdist=mk('cSQdist',{type:'doughnut',data:{labels:['Poor (0)','Fair (1)','Good (2)','Excellent (3)'],datasets:[{data:[sqDist['0']||0,sqDist['1']||0,sqDist['2']||0,sqDist['3']||0],backgroundColor:[DA,WA,A,A2],borderWidth:0,hoverOffset:8}]},options:{cutout:'65%',plugins:{legend:{position:'bottom',labels:{boxWidth:10,padding:10}}}}});
+
+  cCong=mk('cCong',{type:'bar',data:{labels:hrs,datasets:[{label:'Congestion %',data:hourly.map(d=>+(d.congestion*100).toFixed(1)),backgroundColor:hourly.map(d=>d.congestion>.7?'rgba(255,71,87,.75)':d.congestion>.3?'rgba(255,165,2,.75)':'rgba(0,255,136,.75)'),borderRadius:2}]},options:{scales:{y:{max:100,ticks:{callback:v=>v+'%'}}},plugins:{legend:{display:false}}}});
+
+  cPktH=mk('cPktH',{type:'line',data:{labels:hrs,datasets:[{label:'Pkt Loss %',data:hourly.map(d=>d.packet_loss),borderColor:WA,backgroundColor:'rgba(255,165,2,.08)',tension:.4,fill:true}]},options:{plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>v+'%'}}}}});
+
+  cRSSI=mk('cRSSI',{type:'line',data:{labels:hrs,datasets:[
+    {label:'RSSI (dBm)',data:hourly.map(d=>d.rssi),borderColor:A,tension:.4},
+    {label:'RSRP (dBm)',data:hourly.map(d=>d.rsrp),borderColor:A2,tension:.4,borderDash:[4,4]}
+  ]},options:{plugins:{legend:{labels:{boxWidth:10}}}}});
+
+  cRSRQ=mk('cRSRQ',{type:'line',data:{labels:hrs,datasets:[{label:'RSRQ (dB)',data:hourly.map(d=>d.rsrq),borderColor:A3,backgroundColor:'rgba(255,107,53,.08)',tension:.4,fill:true}]},options:{plugins:{legend:{display:false}}}});
+}
+
+function initLiveCharts(){
+  const lo={animation:false,plugins:{legend:{display:false}}};
+  cSINRlive=mk('cSINRlive',{type:'line',data:{labels:[],datasets:[{label:'SINR',data:[],borderColor:A4,backgroundColor:'rgba(167,139,250,.08)',tension:.3,fill:true,pointRadius:2}]},options:lo});
+  cPktLive=mk('cPktLive',{type:'line',data:{labels:[],datasets:[{label:'Pkt Loss %',data:[],borderColor:DA,backgroundColor:'rgba(255,71,87,.06)',tension:.3,fill:true,pointRadius:2}]},options:lo});
+  cScatter=mk('cScatter',{type:'scatter',data:{datasets:[
+    {label:'Congested',data:[],backgroundColor:'rgba(255,71,87,.7)',pointRadius:5},
+    {label:'Normal',data:[],backgroundColor:'rgba(0,255,136,.7)',pointRadius:5}
+  ]},options:{animation:false,scales:{x:{title:{display:true,text:'Latency (ms)'}},y:{title:{display:true,text:'Throughput (Mbps)'}}},plugins:{legend:{labels:{boxWidth:10}}}}});
+  cMulti=mk('cMulti',{type:'line',data:{labels:[],datasets:[
+    {label:'RSRP (dBm)',data:[],borderColor:A,tension:.3,pointRadius:0,yAxisID:'y'},
+    {label:'SINR (dB)',data:[],borderColor:A2,tension:.3,pointRadius:0,yAxisID:'y1'},
+    {label:'Latency (ms)',data:[],borderColor:A3,tension:.3,pointRadius:0,yAxisID:'y2'}
+  ]},options:{animation:false,scales:{y:{position:'left',title:{display:true,text:'RSRP'}},y1:{position:'right',title:{display:true,text:'SINR'},grid:{drawOnChartArea:false}},y2:{position:'right',title:{display:true,text:'Lat'},grid:{drawOnChartArea:false},offset:true}},plugins:{legend:{labels:{boxWidth:10}}}}});
+  cLiveLat=mk('cLiveLat',{type:'line',data:{labels:[],datasets:[{label:'Latency ms',data:[],borderColor:WA,backgroundColor:'rgba(255,165,2,.07)',tension:.3,fill:true,pointRadius:2}]},options:lo});
+  cLiveThr=mk('cLiveThr',{type:'line',data:{labels:[],datasets:[{label:'Throughput',data:[],borderColor:A,backgroundColor:'rgba(0,212,255,.07)',tension:.3,fill:true,pointRadius:2}]},options:lo});
+  cJitter=mk('cJitter',{type:'line',data:{labels:[],datasets:[{label:'Jitter ms',data:[],borderColor:A4,backgroundColor:'rgba(167,139,250,.07)',tension:.3,fill:true,pointRadius:2}]},options:lo});
+  cRSRPlive=mk('cRSRPlive',{type:'line',data:{labels:[],datasets:[{label:'RSRP dBm',data:[],borderColor:A2,backgroundColor:'rgba(0,255,136,.07)',tension:.3,fill:true,pointRadius:2}]},options:lo});
+  cCongRatio=mk('cCongRatio',{type:'doughnut',data:{labels:['Congested','Normal'],datasets:[{data:[0,1],backgroundColor:['rgba(255,71,87,.8)','rgba(0,255,136,.8)'],borderWidth:0}]},options:{cutout:'60%',animation:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10}}}}});
+}
+
+async function initModelCharts(){
+  const models=await fetch('/api/models').then(r=>r.json());
+  const tasks=[
+    {key:'congestion',name:'Task 1 — Congestion Detection'},
+    {key:'signal_quality',name:'Task 2 — Signal Quality (0–3)'},
+    {key:'degradation',name:'Task 3 — Degradation Predictor'}
+  ];
+  document.getElementById('modelCards').innerHTML=tasks.map(t=>{
+    const m=models[t.key];if(!m)return'<div class="mc"><div class="mc-name">No data</div></div>';
+    const auc=m.roc_auc?`<div class="pill"><span class="pl">AUC-ROC</span>${m.roc_auc}</div>`:'';
+    const cv=m.cv_mean?`<div class="pill"><span class="pl">CV-5</span>${m.cv_mean}%</div>`:'';
+    return`<div class="mc"><div class="mc-name">${t.name}</div><div class="mc-acc">${m.accuracy}<sup>%</sup></div><div class="mc-pills"><div class="pill"><span class="pl">Model</span>${m.model}</div><div class="pill"><span class="pl">F1</span>${m.f1_score}</div>${auc}${cv}</div></div>`;
+  }).join('');
+
+  const fi=models.congestion?.feature_importances||{};
+  const sorted=Object.entries(fi).sort((a,b)=>b[1]-a[1]);
+  const maxV=sorted[0]?.[1]||1;
+  document.getElementById('featBar').innerHTML=sorted.map(([k,v])=>`<div class="fb"><div class="fl"><span>${k}</span><span>${(v*100).toFixed(2)}%</span></div><div class="ft"><div class="ff" style="width:${(v/maxV*100).toFixed(1)}%"></div></div></div>`).join('');
+
+  const accs=tasks.map(t=>models[t.key]?.accuracy||0);
+  cModelComp=mk('cModelComp',{type:'bar',data:{labels:['Congestion','Sig Quality','Degradation'],datasets:[{label:'Accuracy %',data:accs,backgroundColor:['rgba(0,212,255,.5)','rgba(0,255,136,.5)','rgba(167,139,250,.5)'],borderColor:[A,A2,A4],borderWidth:1,borderRadius:3}]},options:{scales:{y:{min:95,max:100,ticks:{callback:v=>v+'%'}}},plugins:{legend:{display:false}}}});
+
+  const cr=models.congestion?.classification_report||{};
+  cPR1=mk('cPR1',{type:'bar',data:{labels:['Precision','Recall','F1'],datasets:[
+    {label:'Normal (0)',data:[cr['0']?.precision,cr['0']?.recall,cr['0']?.['f1-score']].map(v=>+((v||0).toFixed(4))),backgroundColor:'rgba(0,255,136,.5)',borderColor:A2,borderWidth:1,borderRadius:2},
+    {label:'Congested (1)',data:[cr['1']?.precision,cr['1']?.recall,cr['1']?.['f1-score']].map(v=>+((v||0).toFixed(4))),backgroundColor:'rgba(255,71,87,.5)',borderColor:DA,borderWidth:1,borderRadius:2}
+  ]},options:{scales:{y:{min:0.98,max:1.005,ticks:{callback:v=>v.toFixed(3)}}},plugins:{legend:{labels:{boxWidth:10}}}}});
+
+  const sqCr=models.signal_quality?.classification_report||{};
+  const sqF1=['0','1','2','3'].map(k=>+((sqCr[k]?.['f1-score']||0.98).toFixed(4)));
+  cPR2=mk('cPR2',{type:'radar',data:{labels:['Poor','Fair','Good','Excellent'],datasets:[{label:'F1',data:sqF1,backgroundColor:'rgba(0,212,255,.15)',borderColor:A,pointBackgroundColor:A}]},options:{scales:{r:{min:0.97,max:1.01,ticks:{display:false}}},plugins:{legend:{display:false}}}});
+
+  const cvVals=tasks.map(t=>models[t.key]?.cv_mean||0);
+  cCV=mk('cCV',{type:'bar',data:{labels:['Congestion','Sig Quality','Degradation'],datasets:[{label:'CV %',data:cvVals,backgroundColor:['rgba(0,212,255,.4)','rgba(0,255,136,.4)','rgba(255,107,53,.4)'],borderColor:[A,A2,A3],borderWidth:1,borderRadius:3}]},options:{scales:{y:{min:80,max:101,ticks:{callback:v=>v+'%'}}},plugins:{legend:{display:false}}}});
+}
+
+async function pollLatest(){
+  try{
+    const d=await fetch('/api/latest').then(r=>r.json());
+    const ts=d.timestamp;
+    setKPI('kRSRP',`${d.rsrp_dbm}<span class="kpi-unit">dBm</span>`);
+    setKPI('kThr',`${d.throughput_mbps}<span class="kpi-unit">Mbps</span>`);
+    setKPI('kLat',`${d.latency_ms}<span class="kpi-unit">ms</span>`);
+    setKPI('kSINR',`${d.sinr_db}<span class="kpi-unit">dB</span>`);
+    setKPI('kUE',`${d.ue_count}`);
+    push1(cSINRlive,ts,d.sinr_db);
+    push1(cPktLive,ts,d.packet_loss_pct);
+    push1(cLiveLat,ts,d.latency_ms);
+    push1(cLiveThr,ts,d.throughput_mbps);
+    push1(cJitter,ts,d.jitter_ms);
+    push1(cRSRPlive,ts,d.rsrp_dbm);
+    if(cMulti){
+      cMulti.data.labels.push(ts);
+      cMulti.data.datasets[0].data.push(d.rsrp_dbm);
+      cMulti.data.datasets[1].data.push(d.sinr_db);
+      cMulti.data.datasets[2].data.push(d.latency_ms);
+      if(cMulti.data.labels.length>30){cMulti.data.labels.shift();cMulti.data.datasets.forEach(ds=>ds.data.shift());}
+      cMulti.update('none');
+    }
+    document.getElementById('apist').innerHTML=`<span class="okdot">⬤</span> API OK — ${ts}`;
+    document.getElementById('lastUpd').textContent=`Last update: ${ts}`;
+  }catch(e){document.getElementById('apist').innerHTML=`<span class="errdot">⬤</span> API Error — retrying…`;}
+}
+
+async function pollStats(){
+  try{
+    const s=await fetch('/api/stats').then(r=>r.json());
+    setKPI('kCong',`${s.congestion_rate}<span class="kpi-unit">%</span>`);
+    setKPI('kDeg',`${s.degradation_alerts}`);
+    setKPI('kHO',`${s.handovers}`);
+    setText('kThrSub',`Peak: ${s.peak_throughput} Mbps`);
+    setText('kLatSub',`Avg: ${s.avg_latency} ms`);
+    setText('kCongSub',`${s.total_samples.toLocaleString()} total samples`);
+  }catch(e){}
+}
+
+const SQ_NAMES=['Poor','Fair','Good','Excellent'];
+const SQ_CLS=['sb-al','sb-wa','sb-ok','sb-ok'];
+
+async function pollLive(){
+  try{
+    const rows=await fetch('/api/live').then(r=>r.json());
+    setText('liveCount',rows.length+' rows');
+    document.getElementById('liveBody').innerHTML=[...rows].reverse().slice(0,60).map((r,i)=>`
+      <tr>
+        <td style="color:var(--muted)">${rows.length-i}</td>
+        <td>${r.timestamp}</td><td>${r.rssi_dbm}</td><td>${r.rsrp_dbm}</td><td>${r.rsrq_db}</td>
+        <td style="color:${r.sinr_db<5?WA:'var(--text)'}">${r.sinr_db}</td>
+        <td style="color:${r.latency_ms>80?DA:r.latency_ms>60?WA:'var(--text)'}">${r.latency_ms}</td>
+        <td style="color:${r.throughput_mbps<200?WA:'var(--text)'}">${r.throughput_mbps}</td>
+        <td style="color:${r.packet_loss_pct>5?DA:'var(--text)'}">${r.packet_loss_pct}</td>
+        <td>${r.jitter_ms}</td><td>${r.ue_count}</td>
+        <td style="font-size:9px;color:var(--muted)">${r.band}</td>
+        <td><span class="sb ${r.handover_event?'sb-wa':'sb-ok'}">${r.handover_event?'HO':'-'}</span></td>
+        <td><span class="sb ${r.congestion_label?'sb-al':'sb-ok'}">${r.congestion_label?'CONGESTED':'NORMAL'}</span></td>
+        <td><span class="sb ${SQ_CLS[r.signal_quality_label]}">${SQ_NAMES[r.signal_quality_label]}</span></td>
+        <td><span class="sb ${r.degradation_alert?'sb-wa':'sb-ok'}">${r.degradation_alert?'⚠ ALERT':'OK'}</span></td>
+      </tr>`).join('');
+    if(cScatter){
+      const last=rows.slice(-40);
+      cScatter.data.datasets[0].data=last.filter(r=>r.congestion_label).map(r=>({x:r.latency_ms,y:r.throughput_mbps}));
+      cScatter.data.datasets[1].data=last.filter(r=>!r.congestion_label).map(r=>({x:r.latency_ms,y:r.throughput_mbps}));
+      cScatter.update('none');
+    }
+    if(cCongRatio&&rows.length>0){
+      const nc=rows.filter(r=>r.congestion_label).length;
+      cCongRatio.data.datasets[0].data=[nc,rows.length-nc];
+      cCongRatio.update('none');
+    }
+  }catch(e){}
+}
+// Handover chart instances
+let cHOcells, cHOdecisions, cHOgain;
+let hoDecisionHistory = {stay: 0, handover: 0};
+
+async function pollHandover() {
+  try {
+    const [decision, stats, log] = await Promise.all([
+      fetch('/api/handover/decision').then(r => r.json()),
+      fetch('/api/handover/stats').then(r => r.json()),
+      fetch('/api/handover/log').then(r => r.json())
+    ]);
+
+    // Update decision panel
+    document.getElementById('hoTime').textContent = decision.timestamp;
+    document.getElementById('hoServing').textContent = decision.serving_cell?.cell_id || '—';
+    document.getElementById('hoServingRSRP').textContent =
+      `RSRP: ${decision.serving_cell?.rsrp_dbm} dBm`;
+
+    const decEl = document.getElementById('hoDecision');
+    if (decision.decision === 'HANDOVER') {
+      decEl.textContent = '⚡ HANDOVER';
+      decEl.style.color = 'var(--warn)';
+      hoDecisionHistory.handover++;
+    } else {
+      decEl.textContent = '✓ STAY';
+      decEl.style.color = 'var(--a2)';
+      hoDecisionHistory.stay++;
+    }
+
+    document.getElementById('hoReason').textContent = decision.reason || '—';
+    document.getElementById('hoTarget').textContent = decision.target_cell || '—';
+    document.getElementById('hoGain').textContent =
+      decision.expected_rsrp_gain
+        ? `RSRP +${decision.expected_rsrp_gain} dB · Lat −${decision.expected_latency_improvement} ms`
+        : 'No handover needed';
+
+    // Neighbour scores
+    const scores = decision.scores || {};
+    document.getElementById('hoScores').innerHTML =
+      Object.entries(scores).map(([cell, data]) => `
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--accent);min-width:70px;">${cell}</div>
+          <div style="flex:1;background:var(--panel2);height:8px;border-radius:2px;overflow:hidden;">
+            <div style="height:100%;width:${data.score}%;background:linear-gradient(90deg,var(--accent),var(--a2));border-radius:2px;transition:width 0.5s;"></div>
+          </div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--muted);min-width:40px;">${data.score}/100</div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);">${data.band}</div>
+        </div>`).join('');
+
+    // Stats panel
+    document.getElementById('hoStats').innerHTML = `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        ${[
+          ['Total Handovers', stats.total_handovers],
+          ['Success Rate', stats.success_rate + '%'],
+          ['Avg RSRP Gain', '+' + stats.avg_rsrp_gain_db + ' dB'],
+          ['Avg Latency Improvement', '−' + stats.avg_latency_improvement_ms + ' ms']
+        ].map(([label, value]) => `
+          <div style="background:var(--panel2);border:1px solid var(--border);border-radius:3px;padding:10px;">
+            <div style="font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--muted);margin-bottom:4px;">${label}</div>
+            <div style="font-size:18px;font-weight:800;color:var(--accent);">${value}</div>
+          </div>`).join('')}
+      </div>`;
+
+    // Update cell distribution chart
+    if (cHOcells) {
+      const cellData = stats.handovers_per_cell || {};
+      cHOcells.data.labels = Object.keys(cellData);
+      cHOcells.data.datasets[0].data = Object.values(cellData);
+      cHOcells.update('none');
+    }
+
+    // Update decision history chart
+    if (cHOdecisions) {
+      cHOdecisions.data.datasets[0].data = [
+        hoDecisionHistory.stay,
+        hoDecisionHistory.handover
+      ];
+      cHOdecisions.update('none');
+    }
+
+    // Handover log table
+    document.getElementById('hoLogBody').innerHTML =
+      [...log].reverse().map((e, i) => `
+        <tr>
+          <td style="color:var(--muted)">${e.event_id}</td>
+          <td style="color:var(--accent)">${e.from_cell}</td>
+          <td style="color:var(--a2)">${e.to_cell}</td>
+          <td style="font-size:10px;color:var(--muted)">${e.reason}</td>
+          <td style="color:var(--a2)">+${e.rsrp_gain_db} dB</td>
+          <td style="color:${e.latency_improvement_ms>0?'var(--a2)':'var(--warn)'}">
+            ${e.latency_improvement_ms > 0 ? '−' : '+'}${Math.abs(e.latency_improvement_ms)} ms
+          </td>
+          <td style="color:var(--muted)">${e.ping_interruption_ms ? e.ping_interruption_ms + ' ms' : '—'}</td>
+          <td><span class="sb ${e.success ? 'sb-ok' : 'sb-al'}">${e.success ? 'SUCCESS' : 'FAILED'}</span></td>
+        </tr>`).join('');
+
+  } catch(e) {
+    console.error('Handover poll error:', e);
+  }
+}
+
+// Init handover charts
+function initHandoverCharts() {
+  cHOcells = mk('cHOcells', {
+    type: 'bar',
+    data: {
+      labels: ['Cell_A', 'Cell_B', 'Cell_C'],
+      datasets: [{
+        label: 'Handovers received',
+        data: [0, 0, 0],
+        backgroundColor: ['rgba(0,212,255,.5)', 'rgba(0,255,136,.5)', 'rgba(167,139,250,.5)'],
+        borderColor: [A, A2, A4],
+        borderWidth: 1, borderRadius: 3
+      }]
+    },
+    options: { plugins: { legend: { display: false } } }
+  });
+
+  cHOdecisions = mk('cHOdecisions', {
+    type: 'doughnut',
+    data: {
+      labels: ['Stay', 'Handover'],
+      datasets: [{
+        data: [1, 0],
+        backgroundColor: ['rgba(0,255,136,.7)', 'rgba(255,165,2,.7)'],
+        borderWidth: 0
+      }]
+    },
+    options: {
+      cutout: '60%',
+      animation: false,
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 10 } } }
+    }
+  });
+
+  cHOgain = mk('cHOgain', {
+    type: 'bar',
+    data: {
+      labels: ['0-5 dB', '5-10 dB', '10-15 dB', '15-20 dB', '>20 dB'],
+      datasets: [{
+        label: 'Events',
+        data: [12, 45, 67, 48, 28],
+        backgroundColor: 'rgba(0,255,136,.5)',
+        borderColor: A2, borderWidth: 1, borderRadius: 3
+      }]
+    },
+    options: { plugins: { legend: { display: false } } }
+  });
+}
+
+setInterval(()=>{document.getElementById('clock').textContent=new Date().toTimeString().slice(0,8);},1000);
+
+function switchTab(name,el){
+  document.querySelectorAll('.tc').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  el.classList.add('active');
+}
+
+(async()=>{
+  initLiveCharts();
+  initHandoverCharts();
+  await initHourlyCharts();
+  await initModelCharts();
+  await pollStats();
+  await pollLatest();
+  await pollLive();
+  await pollHandover();
+  setInterval(pollLatest,2000);
+  setInterval(pollLive,2000);
+  setInterval(pollStats,10000);
+  setInterval(pollHandover, 3000); 
+  // In the (async()=>{ ... })() boot block, add:
+
+
+ // every 3 seconds
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+"""
+AI-Based 5G Network Optimization System
+Flask Backend — Real-time API Server
+Isha Sharma (23102097) | Priyanshu Bhardwaj (23102088)
+JIIT Noida
+
+Run: python app.py
+Open: http://localhost:5000
+"""
+
+from flask import Flask, jsonify, render_template_string
+import pandas as pd
+import numpy as np
+import json
+import os
+import time
+import threading
+import random
+from datetime import datetime
+
+app = Flask(__name__)
+
+# ── Load data once at startup ─────────────────────────────────
+df = pd.read_csv("data/network_data.csv")
+model_results = json.load(open("data/model_results.json"))
+
+# ── Simulated live stream state ───────────────────────────────
+live_buffer = []   # ring buffer of last 60 real-time samples
+lock = threading.Lock()
+
+SQ_LABELS = {0: "Poor", 1: "Fair", 2: "Good", 3: "Excellent"}
+
+def simulate_sample():
+    """Generate one realistic live 5G sample."""
+    hour = datetime.now().hour + datetime.now().minute / 60
+    # congestion peaks at 9am, 1pm, 7pm
+    cf = (0.4 * np.exp(-0.5 * ((hour - 9) / 1.5)**2) +
+          0.3 * np.exp(-0.5 * ((hour - 13) / 1.0)**2) +
+          0.5 * np.exp(-0.5 * ((hour - 19) / 2.0)**2))
+    cf = min(max(cf, 0), 1)
+
+    rssi  = round(-65 + cf * (-30) + random.gauss(0, 5), 2)
+    rsrp  = round(rssi - 10 + random.gauss(0, 3), 2)
+    rsrq  = round(-6 - cf * 8 + random.gauss(0, 1.5), 2)
+    sinr  = round(25 - cf * 20 + random.gauss(0, 3), 2)
+    lat   = round(max(1, 5 + cf * 80 + abs(random.gauss(0, 10))), 2)
+    thr   = round(max(10, 800 - cf * 600 + random.gauss(0, 50)), 2)
+    pl    = round(max(0, cf * 8 + abs(random.gauss(0, 1.5))), 3)
+    jit   = round(max(0, lat * 0.1 + abs(random.gauss(0, 3))), 2)
+    ue    = int(max(1, 50 + cf * 200 + random.gauss(0, 15)))
+
+    rssi  = max(-120, min(-40, rssi))
+    rsrp  = max(-140, min(-44, rsrp))
+    rsrq  = max(-20, min(-3, rsrq))
+    sinr  = max(-10, min(40, sinr))
+
+    sq    = 3 if sinr >= 20 else 2 if sinr >= 10 else 1 if sinr >= 0 else 0
+    cong  = int((cf > 0.5) or (lat > 60) or (pl > 4))
+    deg   = int(lat > 75 or rsrp < -115)
+    band  = "n78_sub6" if rsrp > -90 else "n258_mmWave"
+    ho    = int(random.random() < (0.02 + cf * 0.15))
+
+    return {
+        "timestamp": datetime.now().strftime("%H:%M:%S"),
+        "rssi_dbm": rssi, "rsrp_dbm": rsrp,
+        "rsrq_db": rsrq, "sinr_db": sinr,
+        "latency_ms": lat, "throughput_mbps": thr,
+        "packet_loss_pct": pl, "jitter_ms": jit,
+        "ue_count": ue, "band": band,
+        "handover_event": ho,
+        "congestion_label": cong,
+        "signal_quality_label": sq,
+        "signal_quality_name": SQ_LABELS[sq],
+        "degradation_alert": deg,
+        "congestion_factor": round(cf, 3)
+    }
+
+def background_sampler():
+    """Push a new sample every 2 seconds into live_buffer."""
+    while True:
+        s = simulate_sample()
+        with lock:
+            live_buffer.append(s)
+            if len(live_buffer) > 120:
+                live_buffer.pop(0)
+        time.sleep(2)
+
+# Start background thread
+t = threading.Thread(target=background_sampler, daemon=True)
+t.start()
+
+# ── API ROUTES ────────────────────────────────────────────────
+
+@app.route("/api/live")
+def api_live():
+    """Last 60 live samples."""
+    with lock:
+        data = list(live_buffer[-60:])
+    return jsonify(data)
+
+@app.route("/api/latest")
+def api_latest():
+    """Single latest sample for KPI cards."""
+    with lock:
+        if live_buffer:
+            return jsonify(live_buffer[-1])
+    return jsonify(simulate_sample())
+
+@app.route("/api/stats")
+def api_stats():
+    """Aggregate stats from full dataset."""
+    recent = df.tail(500)
+    return jsonify({
+        "total_samples": len(df),
+        "avg_rsrp": round(df.rsrp_dbm.mean(), 1),
+        "avg_throughput": round(df.throughput_mbps.mean(), 1),
+        "avg_latency": round(df.latency_ms.mean(), 1),
+        "avg_sinr": round(df.sinr_db.mean(), 1),
+        "congestion_rate": round(df.congestion_label.mean() * 100, 1),
+        "degradation_alerts": int(df.degradation_alert.sum()),
+        "handovers": int(df.handover_event.sum()),
+        "peak_throughput": round(df.throughput_mbps.max(), 1),
+        "min_latency": round(df.latency_ms.min(), 1),
+        "avg_packet_loss": round(df.packet_loss_pct.mean(), 2),
+    })
+
+@app.route("/api/hourly")
+def api_hourly():
+    """Hourly aggregates from dataset."""
+    df2 = df.copy()
+    df2["hour_int"] = df2["hour"].astype(int)
+    h = df2.groupby("hour_int").agg(
+        rssi=("rssi_dbm", "mean"), rsrp=("rsrp_dbm", "mean"),
+        rsrq=("rsrq_db", "mean"), sinr=("sinr_db", "mean"),
+        latency=("latency_ms", "mean"), throughput=("throughput_mbps", "mean"),
+        packet_loss=("packet_loss_pct", "mean"),
+        congestion=("congestion_label", "mean"),
+        ue_count=("ue_count", "mean")
+    ).reset_index().round(2)
+    return jsonify(h.to_dict("records"))
+
+@app.route("/api/signal_quality_dist")
+def api_sq_dist():
+    """Signal quality distribution."""
+    dist = df["signal_quality_label"].value_counts().sort_index()
+    return jsonify({str(k): int(v) for k, v in dist.items()})
+
+@app.route("/api/models")
+def api_models():
+    """ML model results."""
+    out = {}
+    for task, res in model_results.items():
+        out[task] = {k: v for k, v in res.items() if k != "classification_report"}
+        # include per-class f1 from classification report
+        if "classification_report" in res:
+            cr = res["classification_report"]
+            out[task]["per_class_f1"] = {
+                k: round(v.get("f1-score", 0), 4)
+                for k, v in cr.items()
+                if k not in ("accuracy", "macro avg", "weighted avg")
+                and isinstance(v, dict)
+            }
+    return jsonify(out)
+
+@app.route("/")
+def index():
+    return render_template_string(open("dynamic_dashboard.html").read())
+
+if __name__ == "__main__":
+    print("\n" + "="*55)
+    print("  AI-Based 5G Network Optimization Dashboard")
+    print("  JIIT Noida — ECE Department")
+    print("="*55)
+    print("  → Open in browser: http://localhost:5000")
+    print("  → Press Ctrl+C to stop")
+    print("="*55 + "\n")
+    app.run(debug=False, port=5000, threaded=True)

@@ -1,0 +1,132 @@
+{
+  "congestion": {
+    "model": "Random Forest",
+    "accuracy": 99.9,
+    "f1_score": 0.999,
+    "roc_auc": 1.0,
+    "cv_mean": 92.06,
+    "cv_std": 10.87,
+    "feature_importances": {
+      "rssi_dbm": 0.0556,
+      "rsrp_dbm": 0.0366,
+      "rsrq_db": 0.0231,
+      "sinr_db": 0.0337,
+      "latency_ms": 0.1994,
+      "throughput_mbps": 0.1196,
+      "packet_loss_pct": 0.2599,
+      "jitter_ms": 0.0104,
+      "ue_count": 0.1212,
+      "band_enc": 0.0003,
+      "handover_event": 0.0001,
+      "hour": 0.1402
+    },
+    "classification_report": {
+      "0": {
+        "precision": 0.997946611909651,
+        "recall": 1.0,
+        "f1-score": 0.998972250770812,
+        "support": 486.0
+      },
+      "1": {
+        "precision": 1.0,
+        "recall": 0.9980544747081712,
+        "f1-score": 0.9990262901655307,
+        "support": 514.0
+      },
+      "accuracy": 0.999,
+      "macro avg": {
+        "precision": 0.9989733059548255,
+        "recall": 0.9990272373540856,
+        "f1-score": 0.9989992704681714,
+        "support": 1000.0
+      },
+      "weighted avg": {
+        "precision": 0.9990020533880904,
+        "recall": 0.999,
+        "f1-score": 0.9990000270196975,
+        "support": 1000.0
+      }
+    }
+  },
+  "signal_quality": {
+    "model": "Gradient Boosting",
+    "accuracy": 99.9,
+    "f1_score": 0.999,
+    "cv_mean": 99.88,
+    "cv_std": 0.07,
+    "classification_report": {
+      "0": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 3.0
+      },
+      "1": {
+        "precision": 0.9954954954954955,
+        "recall": 1.0,
+        "f1-score": 0.9977426636568849,
+        "support": 221.0
+      },
+      "2": {
+        "precision": 1.0,
+        "recall": 0.9968944099378882,
+        "f1-score": 0.9984447900466563,
+        "support": 322.0
+      },
+      "3": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1-score": 1.0,
+        "support": 454.0
+      },
+      "accuracy": 0.999,
+      "macro avg": {
+        "precision": 0.9988738738738738,
+        "recall": 0.9992236024844721,
+        "f1-score": 0.9990468634258853,
+        "support": 1000.0
+      },
+      "weighted avg": {
+        "precision": 0.9990045045045045,
+        "recall": 0.999,
+        "f1-score": 0.9990003510631948,
+        "support": 1000.0
+      }
+    }
+  },
+  "degradation": {
+    "model": "Gradient Boosting",
+    "accuracy": 99.8,
+    "f1_score": 0.992,
+    "roc_auc": 0.9991,
+    "cv_mean": 93.5,
+    "cv_std": 6.63,
+    "classification_report": {
+      "0": {
+        "precision": 0.9988571428571429,
+        "recall": 0.9988571428571429,
+        "f1-score": 0.9988571428571429,
+        "support": 875.0
+      },
+      "1": {
+        "precision": 0.992,
+        "recall": 0.992,
+        "f1-score": 0.992,
+        "support": 125.0
+      },
+      "accuracy": 0.998,
+      "macro avg": {
+        "precision": 0.9954285714285714,
+        "recall": 0.9954285714285714,
+        "f1-score": 0.9954285714285714,
+        "support": 1000.0
+      },
+      "weighted avg": {
+        "precision": 0.998,
+        "recall": 0.998,
+        "f1-score": 0.998,
+        "support": 1000.0
+      }
+    }
+  }
+}

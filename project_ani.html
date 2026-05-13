@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI-Based 5G Network Optimization</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #010812;
+    --c1: #00f5ff;
+    --c2: #00ff88;
+    --c3: #ff6b1a;
+    --c4: #a855f7;
+    --c5: #fbbf24;
+    --danger: #ff2d55;
+    --text: #e0f0ff;
+    --muted: #3a5a7a;
+    --panel: rgba(0,20,50,0.7);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html, body { width:100%; height:100%; overflow:hidden; }
+
+  body {
+    background: var(--bg);
+    font-family: 'Rajdhani', sans-serif;
+    color: var(--text);
+    cursor: none;
+  }
+
+  /* ── CUSTOM CURSOR ── */
+  #cursor {
+    position: fixed; width:20px; height:20px;
+    border: 2px solid var(--c1); border-radius:50%;
+    pointer-events:none; z-index:9999;
+    transition: transform 0.1s, border-color 0.3s;
+    mix-blend-mode: screen;
+  }
+  #cursor-dot {
+    position:fixed; width:4px; height:4px;
+    background:var(--c1); border-radius:50%;
+    pointer-events:none; z-index:9999;
+    transform:translate(-50%,-50%);
+  }
+
+  /* ── MAIN CANVAS ── */
+  #bgCanvas {
+    position:fixed; inset:0; z-index:0;
+  }
+
+  /* ── SCENE WRAPPER ── */
+  #scene {
+    position:relative; z-index:10;
+    width:100vw; height:100vh;
+    display:flex; flex-direction:column;
+  }
+
+  /* ── TOP HEADER ── */
+  #header {
+    display:flex; align-items:center; justify-content:space-between;
+    padding: 18px 36px 0;
+    opacity:0; animation: fadeDown 0.8s 0.3s ease forwards;
+  }
+
+  .hlogo {
+    font-family:'Orbitron',monospace;
+    font-size:11px; font-weight:700;
+    letter-spacing:4px; color:var(--c1);
+    text-transform:uppercase;
+    text-shadow: 0 0 20px var(--c1);
+  }
+
+  .htag {
+    font-family:'Share Tech Mono',monospace;
+    font-size:10px; color:var(--muted);
+    letter-spacing:2px;
+  }
+
+  .hstatus {
+    display:flex; align-items:center; gap:8px;
+    font-family:'Share Tech Mono',monospace;
+    font-size:10px; color:var(--c2);
+  }
+  .hstatus::before {
+    content:''; width:7px; height:7px; border-radius:50%;
+    background:var(--c2); box-shadow:0 0 10px var(--c2);
+    animation: blink 1.2s infinite;
+  }
+  @keyframes blink { 0%,100%{opacity:1}50%{opacity:.2} }
+
+  /* ── CENTER AREA ── */
+  #center {
+    flex:1; display:flex; align-items:center; justify-content:center;
+    position:relative; padding:20px;
+  }
+
+  /* ── MAIN TITLE BLOCK ── */
+  #titleBlock {
+    position:absolute; left:50%; top:50%;
+    transform:translate(-50%,-50%);
+    text-align:center; z-index:20;
+    pointer-events:none;
+  }
+
+  .pre-title {
+    font-family:'Share Tech Mono',monospace;
+    font-size:11px; letter-spacing:6px; color:var(--c1);
+    text-transform:uppercase; margin-bottom:14px;
+    opacity:0; animation: fadeUp 0.8s 0.6s forwards;
+  }
+
+  .main-title {
+    font-family:'Orbitron',monospace;
+    font-size: clamp(24px, 4vw, 52px);
+    font-weight:900; line-height:1.05;
+    letter-spacing:-1px;
+    background: linear-gradient(135deg, #ffffff 0%, var(--c1) 40%, var(--c2) 100%);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    background-clip:text;
+    filter: drop-shadow(0 0 40px rgba(0,245,255,0.4));
+    opacity:0; animation: fadeUp 0.9s 0.8s forwards;
+    margin-bottom:10px;
+  }
+
+  .sub-title {
+    font-family:'Rajdhani',sans-serif;
+    font-size: clamp(14px, 2vw, 20px);
+    font-weight:300; color:rgba(224,240,255,0.7);
+    letter-spacing:3px; text-transform:uppercase;
+    opacity:0; animation: fadeUp 0.8s 1.0s forwards;
+    margin-bottom:24px;
+  }
+
+  /* ── METRIC PILLS ── */
+  .pills {
+    display:flex; gap:12px; justify-content:center; flex-wrap:wrap;
+    opacity:0; animation: fadeUp 0.8s 1.2s forwards;
+  }
+
+  .pill {
+    display:flex; flex-direction:column; align-items:center;
+    background:rgba(0,245,255,0.06);
+    border:1px solid rgba(0,245,255,0.2);
+    border-radius:4px; padding:10px 16px;
+    backdrop-filter:blur(10px);
+    transition:all 0.3s;
+    cursor:pointer;
+  }
+  .pill:hover {
+    background:rgba(0,245,255,0.12);
+    border-color:var(--c1);
+    transform:translateY(-3px);
+    box-shadow:0 0 20px rgba(0,245,255,0.2);
+  }
+  .pill-val {
+    font-family:'Orbitron',monospace;
+    font-size:18px; font-weight:700;
+    color:var(--c1); line-height:1;
+    text-shadow:0 0 15px var(--c1);
+    transition:all 0.3s;
+  }
+  .pill-lbl {
+    font-family:'Share Tech Mono',monospace;
+    font-size:9px; color:var(--muted);
+    letter-spacing:1px; margin-top:4px;
+    text-transform:uppercase;
+  }
+
+  /* ── FLOW DIAGRAM ── */
+  #flowDiagram {
+    position:absolute; bottom:0; left:0; right:0;
+    display:flex; align-items:flex-end; justify-content:center;
+    gap:0; padding:0 40px 0;
+    opacity:0; animation: fadeUp 0.8s 1.5s forwards;
+  }
+
+  .flow-node {
+    display:flex; flex-direction:column; align-items:center;
+    gap:8px; flex:1; max-width:130px;
+    position:relative;
+  }
+
+  .node-icon {
+    width:52px; height:52px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:20px; border:2px solid;
+    position:relative; cursor:pointer;
+    transition:all 0.3s;
+    animation: nodeFloat 3s ease-in-out infinite;
+  }
+  .node-icon:hover { transform:scale(1.15); }
+
+  .node-icon.active { animation: nodeFloat 3s ease-in-out infinite, nodePulse 1.5s infinite; }
+
+  @keyframes nodePulse {
+    0%,100%{box-shadow:0 0 0 0 rgba(0,245,255,0.4), 0 0 20px rgba(0,245,255,0.2)}
+    50%{box-shadow:0 0 0 12px rgba(0,245,255,0), 0 0 30px rgba(0,245,255,0.4)}
+  }
+
+  @keyframes nodeFloat {
+    0%,100%{transform:translateY(0)}
+    50%{transform:translateY(-5px)}
+  }
+
+  .flow-node:nth-child(1) .node-icon { animation-delay:0s; }
+  .flow-node:nth-child(3) .node-icon { animation-delay:0.4s; }
+  .flow-node:nth-child(5) .node-icon { animation-delay:0.8s; }
+  .flow-node:nth-child(7) .node-icon { animation-delay:1.2s; }
+  .flow-node:nth-child(9) .node-icon { animation-delay:1.6s; }
+  .flow-node:nth-child(11) .node-icon { animation-delay:2.0s; }
+
+  .node-lbl {
+    font-family:'Share Tech Mono',monospace;
+    font-size:9px; text-align:center;
+    color:var(--muted); letter-spacing:1px;
+    text-transform:uppercase; line-height:1.3;
+  }
+
+  /* flow arrows */
+  .flow-arrow {
+    flex:0; display:flex; align-items:center;
+    padding:0 4px; padding-bottom:35px;
+    color:var(--muted); font-size:14px;
+    position:relative;
+  }
+
+  .flow-arrow::before {
+    content:'';
+    position:absolute; top:50%; left:0; right:0;
+    height:2px; margin-top:-17px;
+    background:linear-gradient(90deg, transparent, var(--c1), transparent);
+    animation: arrowFlow 2s linear infinite;
+  }
+
+  @keyframes arrowFlow {
+    0%{background-position:-100% 0}
+    100%{background-position:100% 0}
+  }
+
+  /* ── SIDE PANELS ── */
+  .side-panel {
+    position:absolute; top:50%; transform:translateY(-50%);
+    width:200px; background:var(--panel);
+    border:1px solid rgba(0,245,255,0.15);
+    border-radius:4px; padding:16px;
+    backdrop-filter:blur(20px);
+    opacity:0;
+  }
+  #leftPanel  { left:16px;  animation: slideRight 0.8s 1.8s forwards; }
+  #rightPanel { right:16px; animation: slideLeft  0.8s 1.8s forwards; }
+
+  .sp-title {
+    font-family:'Orbitron',monospace;
+    font-size:9px; font-weight:700;
+    letter-spacing:3px; color:var(--c1);
+    text-transform:uppercase; margin-bottom:14px;
+    padding-bottom:8px;
+    border-bottom:1px solid rgba(0,245,255,0.15);
+  }
+
+  .sp-row {
+    display:flex; justify-content:space-between;
+    align-items:center; margin-bottom:10px;
+  }
+  .sp-key {
+    font-family:'Share Tech Mono',monospace;
+    font-size:9px; color:var(--muted);
+    letter-spacing:1px;
+  }
+  .sp-val {
+    font-family:'Orbitron',monospace;
+    font-size:12px; font-weight:700;
+    transition:all 0.5s;
+  }
+  .sp-bar {
+    width:100%; height:3px; background:rgba(255,255,255,0.05);
+    border-radius:2px; margin-bottom:10px; overflow:hidden;
+  }
+  .sp-fill {
+    height:100%; border-radius:2px;
+    transition:width 1s ease;
+  }
+
+  /* ── PREDICTION BOX (bottom center floating) ── */
+  #predBox {
+    position:absolute; bottom: 110px; left:50%; transform:translateX(-50%);
+    display:flex; gap:10px;
+    opacity:0; animation: fadeUp 0.8s 2.0s forwards;
+    z-index:30; white-space:nowrap;
+  }
+
+  .pred-card {
+    background:rgba(0,10,30,0.85);
+    border:1px solid rgba(255,255,255,0.1);
+    border-radius:4px; padding:10px 14px;
+    text-align:center; backdrop-filter:blur(20px);
+    transition:all 0.3s; cursor:pointer;
+    min-width:120px;
+    position:relative; overflow:hidden;
+  }
+  .pred-card::before {
+    content:''; position:absolute;
+    top:0; left:0; right:0; height:2px;
+  }
+  .pred-card.ok::before { background:var(--c2); }
+  .pred-card.warn::before { background:var(--c5); }
+  .pred-card.alert::before { background:var(--danger); }
+
+  .pred-card:hover { transform:translateY(-4px); }
+
+  .pred-label {
+    font-family:'Share Tech Mono',monospace;
+    font-size:8px; color:var(--muted);
+    letter-spacing:2px; text-transform:uppercase;
+    margin-bottom:6px;
+  }
+  .pred-value {
+    font-family:'Orbitron',monospace;
+    font-size:13px; font-weight:700; line-height:1;
+  }
+  .pred-card.ok .pred-value { color:var(--c2); text-shadow:0 0 15px var(--c2); }
+  .pred-card.warn .pred-value { color:var(--c5); text-shadow:0 0 15px var(--c5); }
+  .pred-card.alert .pred-value { color:var(--danger); text-shadow:0 0 15px var(--danger); animation:alertBlink 0.8s infinite; }
+
+  @keyframes alertBlink { 0%,100%{opacity:1}50%{opacity:0.5} }
+
+  /* ── BOTTOM INFO BAR ── */
+  #infoBar {
+    display:flex; align-items:center; justify-content:space-between;
+    padding:10px 36px 16px;
+    opacity:0; animation: fadeDown 0.8s 2.2s forwards;
+  }
+
+  .ib-item {
+    display:flex; align-items:center; gap:8px;
+    font-family:'Share Tech Mono',monospace;
+    font-size:10px; color:var(--muted);
+  }
+  .ib-dot {
+    width:6px; height:6px; border-radius:50%;
+  }
+
+  /* ── SCAN LINE EFFECT ── */
+  #scanLine {
+    position:fixed; left:0; right:0; height:2px;
+    background:linear-gradient(90deg, transparent, rgba(0,245,255,0.15), transparent);
+    z-index:5; pointer-events:none;
+    animation: scan 8s linear infinite;
+  }
+  @keyframes scan {
+    0%{top:-2px} 100%{top:100vh}
+  }
+
+  /* ── CORNER DECORATIONS ── */
+  .corner {
+    position:fixed; width:40px; height:40px;
+    z-index:20; pointer-events:none;
+  }
+  .corner::before, .corner::after {
+    content:''; position:absolute;
+    background:var(--c1);
+    opacity:0.4;
+  }
+  .corner::before { width:100%; height:2px; }
+  .corner::after  { width:2px; height:100%; }
+  .corner.tl { top:12px; left:12px; }
+  .corner.tl::before,.corner.tl::after { top:0; left:0; }
+  .corner.tr { top:12px; right:12px; }
+  .corner.tr::before { top:0; right:0; left:auto; }
+  .corner.tr::after  { top:0; right:0; left:auto; }
+  .corner.bl { bottom:12px; left:12px; }
+  .corner.bl::before { bottom:0; top:auto; left:0; }
+  .corner.bl::after  { bottom:0; top:auto; left:0; }
+  .corner.br { bottom:12px; right:12px; }
+  .corner.br::before { bottom:0; top:auto; right:0; left:auto; }
+  .corner.br::after  { bottom:0; top:auto; right:0; left:auto; }
+
+  /* ── KEYFRAMES ── */
+  @keyframes fadeUp   { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes fadeDown { from{opacity:0;transform:translateY(-20px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes slideRight{from{opacity:0;transform:translate(-20px,-50%)} to{opacity:1;transform:translate(0,-50%)} }
+  @keyframes slideLeft {from{opacity:0;transform:translate(20px,-50%)}  to{opacity:1;transform:translate(0,-50%)} }
+
+  /* ── TOOLTIP ── */
+  .tooltip {
+    position:absolute; bottom:calc(100% + 10px); left:50%;
+    transform:translateX(-50%);
+    background:rgba(0,10,25,0.95);
+    border:1px solid var(--c1);
+    border-radius:3px; padding:8px 12px;
+    font-family:'Share Tech Mono',monospace;
+    font-size:10px; color:var(--c1);
+    white-space:nowrap; pointer-events:none;
+    opacity:0; transition:opacity 0.2s;
+    z-index:100;
+  }
+  .flow-node:hover .tooltip { opacity:1; }
+
+  /* ── PARTICLE LABEL ── */
+  .data-packet {
+    position:absolute;
+    width:8px; height:8px; border-radius:50%;
+    background:var(--c1); box-shadow:0 0 10px var(--c1);
+    pointer-events:none; z-index:50;
+    opacity:0;
+  }
+
+  /* ── WAVE RINGS around center ── */
+  .wave-ring {
+    position:absolute; left:50%; top:50%;
+    transform:translate(-50%,-50%);
+    border-radius:50%; border:1px solid;
+    pointer-events:none;
+    animation:waveExpand 4s ease-out infinite;
+    opacity:0;
+  }
+  @keyframes waveExpand {
+    0%   { width:60px;  height:60px;  opacity:0.6; }
+    100% { width:500px; height:500px; opacity:0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Custom cursor -->
+<div id="cursor"></div>
+<div id="cursor-dot"></div>
+
+<!-- Scan line -->
+<div id="scanLine"></div>
+
+<!-- Corner decorations -->
+<div class="corner tl"></div>
+<div class="corner tr"></div>
+<div class="corner bl"></div>
+<div class="corner br"></div>
+
+<!-- Background canvas -->
+<canvas id="bgCanvas"></canvas>
+
+<!-- Main scene -->
+<div id="scene">
+
+  <!-- Header -->
+  <div id="header">
+    <div class="hlogo">AI · 5G · Optimization</div>
+    <div class="htag">JIIT NOIDA · ECE DEPT · MINOR PROJECT-2</div>
+    <div class="hstatus">SYSTEM ACTIVE</div>
+  </div>
+
+  <!-- Center area -->
+  <div id="center">
+
+    <!-- Wave rings -->
+    <div class="wave-ring" style="border-color:rgba(0,245,255,0.3); animation-delay:0s;"></div>
+    <div class="wave-ring" style="border-color:rgba(0,255,136,0.2); animation-delay:1.3s;"></div>
+    <div class="wave-ring" style="border-color:rgba(168,85,247,0.2); animation-delay:2.6s;"></div>
+
+    <!-- Left panel -->
+    <div class="side-panel" id="leftPanel">
+      <div class="sp-title">Signal Metrics</div>
+
+      <div class="sp-row">
+        <span class="sp-key">RSRP</span>
+        <span class="sp-val" id="v-rsrp" style="color:#00f5ff">−86 dBm</span>
+      </div>
+      <div class="sp-bar"><div class="sp-fill" id="b-rsrp" style="width:45%;background:var(--c1);"></div></div>
+
+      <div class="sp-row">
+        <span class="sp-key">SINR</span>
+        <span class="sp-val" id="v-sinr" style="color:#00ff88">17.4 dB</span>
+      </div>
+      <div class="sp-bar"><div class="sp-fill" id="b-sinr" style="width:60%;background:var(--c2);"></div></div>
+
+      <div class="sp-row">
+        <span class="sp-key">RSRQ</span>
+        <span class="sp-val" id="v-rsrq" style="color:#a855f7">−8 dB</span>
+      </div>
+      <div class="sp-bar"><div class="sp-fill" id="b-rsrq" style="width:55%;background:var(--c4);"></div></div>
+
+      <div class="sp-row">
+        <span class="sp-key">RSSI</span>
+        <span class="sp-val" id="v-rssi" style="color:#fbbf24">−75 dBm</span>
+      </div>
+      <div class="sp-bar"><div class="sp-fill" id="b-rssi" style="width:50%;background:var(--c5);"></div></div>
+    </div>
+
+    <!-- Right panel -->
+    <div class="side-panel" id="rightPanel">
+      <div class="sp-title">Network Metrics</div>
+
+      <div class="sp-row">
+        <span class="sp-key">LATENCY</span>
+        <span class="sp-val" id="v-lat" style="color:#ff6b1a">43 ms</span>
+      </div>
+      <div class="sp-bar"><div class="sp-fill" id="b-lat" style="width:22%;background:var(--c3);"></div></div>
+
+      <div class="sp-row">
+        <span class="sp-key">THROUGHPUT</span>
+        <span class="sp-val" id="v-thr" style="color:#00ff88">570 Mbps</span>
+      </div>
+      <div class="sp-bar"><div class="sp-fill" id="b-thr" style="width:57%;background:var(--c2);"></div></div>
+
+      <div class="sp-row">
+        <span class="sp-key">PKT LOSS</span>
+        <span class="sp-val" id="v-pkt" style="color:#ff2d55">2.1 %</span>
+      </div>
+      <div class="sp-bar"><div class="sp-fill" id="b-pkt" style="width:14%;background:var(--danger);"></div></div>
+
+      <div class="sp-row">
+        <span class="sp-key">UE COUNT</span>
+        <span class="sp-val" id="v-ue" style="color:#a855f7">87</span>
+      </div>
+      <div class="sp-bar"><div class="sp-fill" id="b-ue" style="width:29%;background:var(--c4);"></div></div>
+    </div>
+
+    <!-- Title block -->
+    <div id="titleBlock">
+      <div class="pre-title">Jaypee Institute of Information Technology · Noida</div>
+      <div class="main-title">AI-Based 5G<br>Network Optimization</div>
+      <div class="sub-title">Using RM520Q Modem &amp; Raspberry Pi 5</div>
+      <div class="pills">
+        <div class="pill">
+          <div class="pill-val" id="pill-acc">99.9%</div>
+          <div class="pill-lbl">Model Accuracy</div>
+        </div>
+        <div class="pill">
+          <div class="pill-val" style="color:var(--c2)">12</div>
+          <div class="pill-lbl">Parameters</div>
+        </div>
+        <div class="pill">
+          <div class="pill-val" style="color:var(--c3)">2s</div>
+          <div class="pill-lbl">Refresh Rate</div>
+        </div>
+        <div class="pill">
+          <div class="pill-val" style="color:var(--c4)">3</div>
+          <div class="pill-lbl">AI Models</div>
+        </div>
+        <div class="pill">
+          <div class="pill-val" style="color:var(--c5)">5K</div>
+          <div class="pill-lbl">Dataset</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Prediction cards -->
+    <div id="predBox">
+      <div class="pred-card ok" id="pc1">
+        <div class="pred-label">Congestion</div>
+        <div class="pred-value" id="pv1">NORMAL</div>
+      </div>
+      <div class="pred-card ok" id="pc2">
+        <div class="pred-label">Signal Quality</div>
+        <div class="pred-value" id="pv2">GOOD</div>
+      </div>
+      <div class="pred-card ok" id="pc3">
+        <div class="pred-label">Degradation +5min</div>
+        <div class="pred-value" id="pv3">OK</div>
+      </div>
+      <div class="pred-card" id="pc4" style="border-color:rgba(0,245,255,0.15)">
+        <div class="pred-label">Sim Time</div>
+        <div class="pred-value" id="pv4" style="color:var(--c1)">02:14</div>
+      </div>
+    </div>
+
+    <!-- Flow diagram -->
+    <div id="flowDiagram">
+      <div class="flow-node">
+        <div class="node-icon" style="border-color:var(--c1);background:rgba(0,245,255,0.08);color:var(--c1);">📡
+          <div class="tooltip">5G Base Station (gNB)<br>NR Band n78 / n258</div>
+        </div>
+        <div class="node-lbl">5G Base<br>Station</div>
+      </div>
+
+      <div class="flow-arrow">›</div>
+
+      <div class="flow-node">
+        <div class="node-icon active" style="border-color:var(--c4);background:rgba(168,85,247,0.08);color:var(--c4);">📶
+          <div class="tooltip">RM520Q-GL Modem<br>Qualcomm SDX62 · SA/NSA</div>
+        </div>
+        <div class="node-lbl">RM520Q<br>Modem</div>
+      </div>
+
+      <div class="flow-arrow">›</div>
+
+      <div class="flow-node">
+        <div class="node-icon" style="border-color:#00b4d8;background:rgba(0,180,216,0.08);color:#00b4d8;">🖥️
+          <div class="tooltip">Raspberry Pi 5<br>BCM2712 · 8GB · Linux</div>
+        </div>
+        <div class="node-lbl">Raspberry<br>Pi 5</div>
+      </div>
+
+      <div class="flow-arrow">›</div>
+
+      <div class="flow-node">
+        <div class="node-icon" style="border-color:var(--c2);background:rgba(0,255,136,0.08);color:var(--c2);">⚙️
+          <div class="tooltip">12 Parameters · 2s interval<br>RSSI·RSRP·RSRQ·SINR<br>Latency·Throughput·Jitter</div>
+        </div>
+        <div class="node-lbl">Data<br>Collection</div>
+      </div>
+
+      <div class="flow-arrow">›</div>
+
+      <div class="flow-node">
+        <div class="node-icon active" style="border-color:var(--c3);background:rgba(255,107,26,0.08);color:var(--c3);">🤖
+          <div class="tooltip">Random Forest · Gradient Boosting<br>99.9% Accuracy · Edge Inference</div>
+        </div>
+        <div class="node-lbl">AI / ML<br>Engine</div>
+      </div>
+
+      <div class="flow-arrow">›</div>
+
+      <div class="flow-node">
+        <div class="node-icon" style="border-color:var(--c5);background:rgba(251,191,36,0.08);color:var(--c5);">📊
+          <div class="tooltip">Live Dashboard<br>Flask REST API · Chart.js</div>
+        </div>
+        <div class="node-lbl">Live<br>Dashboard</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Bottom info bar -->
+  <div id="infoBar">
+    <div class="ib-item">
+      <div class="ib-dot" style="background:var(--c2);box-shadow:0 0 8px var(--c2);"></div>
+      Isha Sharma (23102097)
+    </div>
+    <div class="ib-item">
+      <div class="ib-dot" style="background:var(--c1);box-shadow:0 0 8px var(--c1);"></div>
+      Priyanshu Bhardwaj (23102088)
+    </div>
+    <div class="ib-item">
+      <div class="ib-dot" style="background:var(--c4);box-shadow:0 0 8px var(--c4);"></div>
+      Guide: Dr. Simmi Sharma
+    </div>
+    <div class="ib-item" id="realClock" style="color:var(--c1);">
+      <div class="ib-dot" style="background:var(--c1);box-shadow:0 0 8px var(--c1);animation:blink 1s infinite;"></div>
+      00:00:00
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+// BACKGROUND CANVAS — particle network + signal waves
+// ════════════════════════════════════════════════════════════
+const canvas = document.getElementById('bgCanvas');
+const ctx = canvas.getContext('2d');
+let W, H, particles = [], connections = [];
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', () => { resize(); initParticles(); });
+
+class Particle {
+  constructor() { this.reset(); }
+  reset() {
+    this.x = Math.random() * W;
+    this.y = Math.random() * H;
+    this.vx = (Math.random() - 0.5) * 0.4;
+    this.vy = (Math.random() - 0.5) * 0.4;
+    this.r  = Math.random() * 2 + 0.5;
+    this.alpha = Math.random() * 0.5 + 0.1;
+    this.color = Math.random() > 0.6 ? '#00f5ff' : Math.random() > 0.5 ? '#00ff88' : '#a855f7';
+    this.pulse = Math.random() * Math.PI * 2;
+    this.pulseSpeed = Math.random() * 0.02 + 0.005;
+  }
+  update() {
+    this.x += this.vx; this.y += this.vy;
+    this.pulse += this.pulseSpeed;
+    if (this.x < 0 || this.x > W || this.y < 0 || this.y > H) this.reset();
+  }
+  draw() {
+    const a = this.alpha * (0.5 + 0.5 * Math.sin(this.pulse));
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.r, 0, Math.PI * 2);
+    ctx.fillStyle = this.color;
+    ctx.globalAlpha = a;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+}
+
+function initParticles() {
+  particles = Array.from({ length: 120 }, () => new Particle());
+}
+initParticles();
+
+// Signal wave emanating from center
+let waves = [];
+let waveTimer = 0;
+
+function addWave() {
+  waves.push({ x: W/2, y: H/2 - 60, r: 10, alpha: 0.6, speed: 2.5,
+               color: Math.random() > 0.5 ? '#00f5ff' : '#00ff88' });
+}
+
+function drawFrame() {
+  ctx.clearRect(0, 0, W, H);
+
+  // Deep gradient bg
+  const bgGrad = ctx.createRadialGradient(W/2, H/2, 0, W/2, H/2, Math.max(W,H)*0.7);
+  bgGrad.addColorStop(0, 'rgba(0,20,60,0.4)');
+  bgGrad.addColorStop(0.5, 'rgba(0,8,20,0.6)');
+  bgGrad.addColorStop(1, 'rgba(1,8,18,0.9)');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Particles
+  particles.forEach(p => { p.update(); p.draw(); });
+
+  // Connections between nearby particles
+  ctx.lineWidth = 0.5;
+  for (let i = 0; i < particles.length; i++) {
+    for (let j = i+1; j < particles.length; j++) {
+      const dx = particles[i].x - particles[j].x;
+      const dy = particles[i].y - particles[j].y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist < 120) {
+        const alpha = (1 - dist/120) * 0.15;
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = '#00f5ff';
+        ctx.beginPath();
+        ctx.moveTo(particles[i].x, particles[i].y);
+        ctx.lineTo(particles[j].x, particles[j].y);
+        ctx.stroke();
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  // Waves from center
+  waveTimer++;
+  if (waveTimer % 80 === 0) addWave();
+
+  waves = waves.filter(w => w.alpha > 0.01);
+  waves.forEach(w => {
+    w.r += w.speed;
+    w.alpha *= 0.97;
+    ctx.beginPath();
+    ctx.arc(w.x, w.y, w.r, 0, Math.PI*2);
+    ctx.strokeStyle = w.color;
+    ctx.globalAlpha = w.alpha;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  });
+
+  // Data packet animations on flow nodes
+  animatePackets();
+
+  requestAnimationFrame(drawFrame);
+}
+drawFrame();
+
+// ════════════════════════════════════════════════════════════
+// CUSTOM CURSOR
+// ════════════════════════════════════════════════════════════
+const cursor = document.getElementById('cursor');
+const cursorDot = document.getElementById('cursor-dot');
+let mx = 0, my = 0;
+
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  cursorDot.style.left = mx + 'px';
+  cursorDot.style.top  = my + 'px';
+  cursor.style.left = (mx - 10) + 'px';
+  cursor.style.top  = (my - 10) + 'px';
+});
+
+// ════════════════════════════════════════════════════════════
+// DATA PACKET ANIMATION along flow
+// ════════════════════════════════════════════════════════════
+const flowNodes = document.querySelectorAll('.flow-node .node-icon');
+let packets = [];
+let packetTimer = 0;
+
+function getNodePos(node) {
+  const r = node.getBoundingClientRect();
+  return { x: r.left + r.width/2, y: r.top + r.height/2 };
+}
+
+function animatePackets() {
+  packetTimer++;
+  if (packetTimer % 60 === 0 && flowNodes.length >= 2) {
+    const idx = Math.floor(Math.random() * (flowNodes.length - 1));
+    const from = getNodePos(flowNodes[idx]);
+    const to   = getNodePos(flowNodes[idx+1]);
+    packets.push({ x:from.x, y:from.y, tx:to.x, ty:to.y, progress:0,
+      color: ['#00f5ff','#00ff88','#a855f7','#fbbf24'][idx % 4] });
+  }
+
+  packets = packets.filter(p => p.progress <= 1);
+  packets.forEach(p => {
+    p.progress += 0.025;
+    const x = p.x + (p.tx - p.x) * p.progress;
+    const y = p.y + (p.ty - p.y) * p.progress;
+    const alpha = Math.sin(p.progress * Math.PI);
+    ctx.beginPath();
+    ctx.arc(x, y, 4, 0, Math.PI*2);
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = alpha;
+    ctx.fill();
+    ctx.shadowBlur = 12;
+    ctx.shadowColor = p.color;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.globalAlpha = 1;
+  });
+}
+
+// ════════════════════════════════════════════════════════════
+// LIVE DATA SIMULATION
+// ════════════════════════════════════════════════════════════
+const SIM_DURATION = 480; // 8 min full day cycle
+const startTime = Date.now();
+
+function getSimHour() {
+  const elapsed = (Date.now() - startTime) / 1000;
+  return (elapsed % SIM_DURATION) / SIM_DURATION * 24;
+}
+
+function getCF(h) {
+  const cf = 0.4 * Math.exp(-0.5 * ((h-9)/1.5)**2)
+           + 0.3 * Math.exp(-0.5 * ((h-13)/1.0)**2)
+           + 0.5 * Math.exp(-0.5 * ((h-19)/2.0)**2);
+  return Math.min(1, Math.max(0, cf));
+}
+
+function rand(min, max) { return min + Math.random() * (max-min); }
+function gauss(mean, std) {
+  const u = 1 - Math.random(), v = Math.random();
+  return mean + std * Math.sqrt(-2*Math.log(u)) * Math.cos(2*Math.PI*v);
+}
+
+function updateMetrics() {
+  const h = getSimHour();
+  const cf = getCF(h);
+
+  // Simulate values
+  const rsrp = Math.max(-140, Math.min(-44, gauss(-65 + cf*(-30) - 10, 3)));
+  const sinr  = Math.max(-10,  Math.min(40,  gauss(25 - cf*20, 3)));
+  const rsrq  = Math.max(-20,  Math.min(-3,  gauss(-6 - cf*8, 1.5)));
+  const rssi  = Math.max(-120, Math.min(-40, rsrp + 10 + gauss(0,2)));
+  const lat   = Math.max(1,    Math.min(200, 5 + cf*80 + Math.abs(gauss(0,10))));
+  const thr   = Math.max(10,   Math.min(1000,800 - cf*600 + gauss(0,50)));
+  const pkt   = Math.max(0,    Math.min(15,  cf*8 + Math.abs(gauss(0,1.5))));
+  const ue    = Math.max(1,    Math.min(300, Math.round(50 + cf*200 + gauss(0,15))));
+
+  // Update left panel
+  document.getElementById('v-rsrp').textContent = rsrp.toFixed(1) + ' dBm';
+  document.getElementById('b-rsrp').style.width = ((rsrp+140)/96*100).toFixed(0) + '%';
+  document.getElementById('v-sinr').textContent = sinr.toFixed(1) + ' dB';
+  document.getElementById('b-sinr').style.width = ((sinr+10)/50*100).toFixed(0) + '%';
+  document.getElementById('v-rsrq').textContent = rsrq.toFixed(1) + ' dB';
+  document.getElementById('b-rsrq').style.width = ((rsrq+20)/17*100).toFixed(0) + '%';
+  document.getElementById('v-rssi').textContent = rssi.toFixed(1) + ' dBm';
+  document.getElementById('b-rssi').style.width = ((rssi+120)/80*100).toFixed(0) + '%';
+
+  // Update right panel
+  const latEl = document.getElementById('v-lat');
+  latEl.textContent = lat.toFixed(1) + ' ms';
+  latEl.style.color = lat>80 ? '#ff2d55' : lat>50 ? '#fbbf24' : '#ff6b1a';
+  document.getElementById('b-lat').style.width = (lat/200*100).toFixed(0) + '%';
+  document.getElementById('b-lat').style.background = lat>80 ? '#ff2d55' : lat>50 ? '#fbbf24' : '#ff6b1a';
+
+  document.getElementById('v-thr').textContent = thr.toFixed(0) + ' Mbps';
+  document.getElementById('b-thr').style.width = (thr/1000*100).toFixed(0) + '%';
+  document.getElementById('v-pkt').textContent = pkt.toFixed(2) + ' %';
+  document.getElementById('b-pkt').style.width = (pkt/15*100).toFixed(0) + '%';
+  document.getElementById('v-ue').textContent = ue;
+  document.getElementById('b-ue').style.width = (ue/300*100).toFixed(0) + '%';
+
+  // Predictions
+  const cong = (cf > 0.5 || lat > 60 || pkt > 4);
+  const sq = sinr>=20 ? 'EXCELLENT' : sinr>=10 ? 'GOOD' : sinr>=0 ? 'FAIR' : 'POOR';
+  const sqClass = sinr>=20 ? 'ok' : sinr>=10 ? 'ok' : sinr>=0 ? 'warn' : 'alert';
+  const deg = (lat > 75 || rsrp < -115);
+
+  const pc1 = document.getElementById('pc1');
+  const pv1 = document.getElementById('pv1');
+  pc1.className = 'pred-card ' + (cong ? 'alert' : 'ok');
+  pv1.textContent = cong ? 'CONGESTED' : 'NORMAL';
+
+  const pc2 = document.getElementById('pc2');
+  const pv2 = document.getElementById('pv2');
+  pc2.className = 'pred-card ' + sqClass;
+  pv2.textContent = sq;
+
+  const pc3 = document.getElementById('pc3');
+  const pv3 = document.getElementById('pv3');
+  pc3.className = 'pred-card ' + (deg ? 'alert' : 'ok');
+  pv3.textContent = deg ? '⚠ ALERT' : 'OK';
+
+  // Sim time
+  const hh = Math.floor(h).toString().padStart(2,'0');
+  const mm = Math.floor((h % 1) * 60).toString().padStart(2,'0');
+  document.getElementById('pv4').textContent = hh + ':' + mm;
+
+  // Real clock
+  document.getElementById('realClock').innerHTML =
+    `<div class="ib-dot" style="background:var(--c1);box-shadow:0 0 8px var(--c1);animation:blink 1s infinite;"></div>` +
+    new Date().toTimeString().slice(0,8);
+}
+
+// Update every 2 seconds
+setInterval(updateMetrics, 2000);
+updateMetrics();
+
+// ════════════════════════════════════════════════════════════
+// NODE CLICK — pulse effect
+// ════════════════════════════════════════════════════════════
+flowNodes.forEach((node, i) => {
+  node.addEventListener('click', () => {
+    node.style.transform = 'scale(1.3)';
+    setTimeout(() => node.style.transform = '', 300);
+    for (let n = 0; n < 3; n++) {
+      setTimeout(() => {
+        const pos = getNodePos(node);
+        waves.push({ x:pos.x, y:pos.y, r:10, alpha:0.8, speed:3,
+          color: ['#00f5ff','#a855f7','#00b4d8','#00ff88','#ff6b1a','#fbbf24'][i] });
+      }, n * 150);
+    }
+  });
+});
+
+// ════════════════════════════════════════════════════════════
+// KEYBOARD: press SPACE to trigger congestion demo
+// ════════════════════════════════════════════════════════════
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space') {
+    e.preventDefault();
+    // flash all pred cards to alert state for 3 seconds
+    ['pc1','pc2','pc3'].forEach((id, i) => {
+      const el = document.getElementById(id);
+      const orig = el.className;
+      el.className = 'pred-card alert';
+      setTimeout(() => el.className = orig, 3000);
+    });
+    document.getElementById('pv1').textContent = 'CONGESTED';
+    document.getElementById('pv3').textContent = '⚠ ALERT';
+    // burst waves
+    for (let i = 0; i < 5; i++) {
+      setTimeout(() => waves.push({
+        x:W/2, y:H/2-60, r:10, alpha:0.8, speed:4,
+        color:i%2===0?'#ff2d55':'#fbbf24'
+      }), i*120);
+    }
+  }
+});
+</script>
+</body>
+</html>
