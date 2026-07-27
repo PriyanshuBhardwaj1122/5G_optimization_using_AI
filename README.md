@@ -126,7 +126,6 @@ Future Improvements
 
 Screenshots
 
-Add dashboard screenshots here.
 
 ⸻
 
